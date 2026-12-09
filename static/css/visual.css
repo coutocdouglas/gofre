@@ -1,0 +1,296 @@
+/* ============================================================
+   GOFRE — visual novo (Etapa 5, base)
+   Vidro translúcido sobre fundos cinza, tema claro/escuro/automático,
+   cores de status por preset e fontes (Newsreader, interface, JetBrains Mono).
+   Carregado depois do style.css: redefine as mesmas variáveis que as telas já usam.
+   Especificação: docs/redesign.md
+   ============================================================ */
+
+/* ── Fontes ─────────────────────────────────────────────────── */
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url("/static/fonts/newsreader-var.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap;
+  src: url("/static/fonts/jetbrains-mono-var.woff2") format("woff2"); }
+
+:root {
+  /* Interface: Random Grotesque (fonte pessoal, só no computador do Douglas: %APPDATA%\Financeiro\fontes);
+     sem ela, ZT Nature (embutida). */
+  --fonte: "Random Grotesque", "ZT Nature", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --fonte-titulo: var(--fonte);
+  --fonte-num: "Newsreader", Georgia, "Times New Roman", serif;
+  --fonte-mono: "JetBrains Mono", Consolas, "Cascadia Mono", monospace;
+
+  --radius: 20px; --radius-sm: 12px; --radius-xs: 10px;
+  --gap: 20px;
+  --blur: blur(24px) saturate(1.25);
+}
+
+/* ── Tema claro ─────────────────────────────────────────────── */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-color: #E6E5E2;            /* sólido: campos antigos, janela de importação */
+  --surface: rgba(255,255,255,.52);
+  --surface-2: rgba(255,255,255,.66);
+  --surface-3: rgba(21,18,15,.07);
+  --surface-solid: #F4F3F1;
+  --campo: rgba(255,255,255,.74);
+  --line: rgba(21,18,15,.14);
+  --line-strong: rgba(21,18,15,.26);
+  --glass-bd: rgba(255,255,255,.80);
+  --glass-bg: rgba(255,255,255,.52);
+  --glass-sh: 0 14px 34px rgba(50,42,34,.10), inset 0 1px 0 rgba(255,255,255,.7);
+  --text-main: #15120F;
+  --text-muted: #625D57;
+  --text-faint: #66615A;
+  --info: #4A5A6A;
+  --track: rgba(21,18,15,.11);
+  --on-accent: #F7F4EF;
+  --btn-forte: #15120F; --btn-forte-tx: #F7F4EF;
+  --scrim: rgba(30,28,26,.40);
+  --shadow-pop: 0 18px 44px rgba(40,34,28,.20);
+  --w-02: rgba(0,0,0,.02); --w-03: rgba(0,0,0,.03); --w-04: rgba(0,0,0,.04); --w-05: rgba(0,0,0,.05);
+  --w-06: rgba(0,0,0,.06); --w-08: rgba(0,0,0,.08); --w-09: rgba(0,0,0,.09); --w-12: rgba(0,0,0,.12);
+  --w-13: rgba(0,0,0,.13); --w-25: rgba(0,0,0,.25);
+  --k-20: rgba(0,0,0,.06); --k-25: rgba(0,0,0,.08); --k-30: rgba(0,0,0,.10);
+}
+
+/* ── Tema escuro ────────────────────────────────────────────── */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-color: #1F1E1D;
+  --surface: rgba(255,255,255,.07);
+  --surface-2: rgba(255,255,255,.10);
+  --surface-3: rgba(255,255,255,.15);
+  --surface-solid: #2F2E2C;
+  --campo: rgba(255,255,255,.11);
+  --line: rgba(255,255,255,.14);
+  --line-strong: rgba(255,255,255,.26);
+  --glass-bd: rgba(255,255,255,.16);
+  --glass-bg: linear-gradient(150deg, rgba(255,255,255,.10), rgba(255,255,255,.04));   /* mais suave que no desenho: mantém 4,5:1 */
+  --glass-sh: 0 20px 44px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.10);
+  --text-main: #F3F0EB;
+  --text-muted: #CEC8C0;
+  --text-faint: #B3ADA5;
+  --info: #A9B6C2;
+  --track: rgba(255,255,255,.16);
+  --on-accent: #12100E;
+  --btn-forte: #F3F0EB; --btn-forte-tx: #12100E;
+  --scrim: rgba(8,8,8,.55);
+  --shadow-pop: 0 20px 50px rgba(0,0,0,.55);
+}
+
+/* ── Cores de status (Configs › Aparência › Cores de status) ─
+   --st-*: as quatro cores do tema atual. As telas usam --success, --warning, --danger, --accent. */
+:root[data-theme="light"][data-status="sobria"]   { --st-ok:#3F6B5E; --st-atencao:#7F5F40; --st-ruim:#7A2C37; --st-destaque:#7A2C37; }
+:root[data-theme="dark"][data-status="sobria"]    { --st-ok:#9CC5B3; --st-atencao:#D3B590; --st-ruim:#E39AA8; --st-destaque:#E39AA8; }
+:root[data-theme="light"][data-status="mineral"]  { --st-ok:#3E6A7C; --st-atencao:#6B5C33; --st-ruim:#80384F; --st-destaque:#80384F; }
+:root[data-theme="dark"][data-status="mineral"]   { --st-ok:#9CC3D3; --st-atencao:#D2C08F; --st-ruim:#E2A0B5; --st-destaque:#E2A0B5; }
+:root[data-theme="light"][data-status="terrosa"]  { --st-ok:#5A6B3A; --st-atencao:#84532C; --st-ruim:#8E3B2F; --st-destaque:#8E3B2F; }
+:root[data-theme="dark"][data-status="terrosa"]   { --st-ok:#BCCB98; --st-atencao:#E0B58F; --st-ruim:#E6A296; --st-destaque:#E6A296; }
+:root[data-theme="light"][data-status="classica"] { --st-ok:#2A6E47; --st-atencao:#7E5609; --st-ruim:#B03A3A; --st-destaque:#B03A3A; }
+:root[data-theme="dark"][data-status="classica"]  { --st-ok:#8FD3A9; --st-atencao:#E8C374; --st-ruim:#F0A0A0; --st-destaque:#F0A0A0; }
+/* personalizadas: valem como escolhidas no claro; no escuro ficam mais claras (45% da cor, 55% de branco) para manter o contraste */
+:root[data-theme="light"][data-status="custom"] { --st-ok:var(--s-ok); --st-atencao:var(--s-atencao); --st-ruim:var(--s-ruim); --st-destaque:var(--s-destaque); }
+:root[data-theme="dark"][data-status="custom"] {
+  --st-ok: color-mix(in srgb, var(--s-ok) 45%, #fff);
+  --st-atencao: color-mix(in srgb, var(--s-atencao) 45%, #fff);
+  --st-ruim: color-mix(in srgb, var(--s-ruim) 45%, #fff);
+  --st-destaque: color-mix(in srgb, var(--s-destaque) 45%, #fff);
+}
+:root[data-status] {
+  --success: var(--st-ok);
+  --warning: var(--st-atencao);
+  --danger: var(--st-ruim);
+  --over: var(--st-ruim);
+  --danger-bg: var(--st-ruim);
+  --accent: var(--st-destaque);
+  --purple: var(--st-destaque);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* ── Fundos (Configs › Aparência › Fundo): tons de cinza ───── */
+body { background-color: var(--bg-color); background-attachment: fixed; background-size: cover; }
+:root[data-theme="light"][data-fundo="nevoa"] body {
+  background-image: radial-gradient(60% 55% at 18% 12%, #FBFAF8 0%, transparent 70%),
+    radial-gradient(55% 60% at 88% 78%, #C9C7C3 0%, transparent 70%),
+    linear-gradient(160deg, #EDECE9 0%, #D9D7D3 100%); }
+:root[data-theme="dark"][data-fundo="nevoa"] body {
+  background-image: radial-gradient(60% 55% at 15% 10%, #2D2C2A 0%, transparent 70%),
+    radial-gradient(55% 60% at 90% 85%, #0E0E0D 0%, transparent 70%),
+    linear-gradient(160deg, #262523 0%, #161514 100%); }
+:root[data-theme="light"][data-fundo="pedra"] body {
+  background-image: radial-gradient(45% 50% at 75% 20%, #F6F2EC 0%, transparent 70%),
+    radial-gradient(50% 50% at 20% 85%, #CCC6BC 0%, transparent 72%),
+    linear-gradient(135deg, #E3DED7 0%, #D0CAC1 100%); }
+:root[data-theme="dark"][data-fundo="pedra"] body {
+  background-image: radial-gradient(45% 50% at 78% 18%, #2E2A26 0%, transparent 70%),
+    radial-gradient(50% 50% at 18% 88%, #0F0D0B 0%, transparent 72%),
+    linear-gradient(135deg, #28241F 0%, #171512 100%); }
+:root[data-theme="light"][data-fundo="grafite"] body {
+  background-image: radial-gradient(50% 45% at 30% 15%, #F3F4F6 0%, transparent 70%),
+    radial-gradient(55% 55% at 80% 90%, #C2C5C9 0%, transparent 70%),
+    linear-gradient(180deg, #DDDFE2 0%, #C8CBCF 100%); }
+:root[data-theme="dark"][data-fundo="grafite"] body {
+  background-image: radial-gradient(50% 45% at 25% 12%, #2B2D31 0%, transparent 70%),
+    radial-gradient(55% 55% at 85% 92%, #0B0C0D 0%, transparent 70%),
+    linear-gradient(180deg, #232528 0%, #131415 100%); }
+:root[data-theme="light"][data-fundo="linho"] body {
+  background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.018) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.014) 0 1px, transparent 1px 5px),
+    linear-gradient(170deg, #F1EFEB 0%, #DEDBD5 100%); }
+:root[data-theme="dark"][data-fundo="linho"] body {
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 1px, transparent 1px 5px),
+    linear-gradient(170deg, #282624 0%, #161514 100%); }
+
+/* ── Tipografia ─────────────────────────────────────────────── */
+body { font-family: var(--fonte); font-size: 13.5px; }
+h1, h2, h3, h4 { font-family: var(--fonte-titulo); font-weight: 600; letter-spacing: -0.005em; }
+#current-month-display { font-family: var(--fonte-num); font-weight: 500; font-size: 22px; letter-spacing: -.015em; }
+.card-value, .num-serif { font-family: var(--fonte-num); font-weight: 500; letter-spacing: -.022em; font-variant-numeric: lining-nums tabular-nums; }
+.card-title, .form-group label, .rotulo-mono {
+  font-family: var(--fonte-mono); font-size: 10.5px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+
+/* ── Vidro ──────────────────────────────────────────────────── */
+header, .app-layout > .action-buttons, .sidebar, .card {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-bd);
+  box-shadow: var(--glass-sh);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.item { background: var(--surface); border-color: var(--line); }
+.form-control, .input-quick { background: var(--campo); border-color: var(--line); border-radius: var(--radius-xs); }
+.form-control option { background: var(--surface-solid); }
+
+/* janelas e listas que abrem por cima: fundo sólido, para ler sem interferência */
+.modal-content, .busca-resultados, .imp-gaveta, .toast-atualizacao { background: var(--surface-solid); }
+.imp-janela { background: var(--surface-solid); }
+body > div[style*="position:fixed"][style*="100vw"] > div { background: var(--surface-solid) !important; border-color: var(--line-strong) !important; }
+
+/* Desligar o vidro (máquina fraca): Configs › Aparência › Efeito de vidro */
+:root[data-vidro="off"] { --blur: none; }
+:root[data-vidro="off"][data-theme="light"] { --glass-bg: #F7F6F4; --surface: #F7F6F4; --surface-2: #FFFFFF; }
+:root[data-vidro="off"][data-theme="dark"]  { --glass-bg: #2A2928; --surface: #2A2928; --surface-2: #323130; }
+
+/* ── Cabeçalho ──────────────────────────────────────────────── */
+header {
+  position: sticky; top: 12px; z-index: 95;
+  margin: 12px var(--gap) 0; padding: 10px 16px;
+  border-radius: 18px;
+}
+header .nav-btn, header .busca-campo { background: var(--campo); border: 1px solid var(--glass-bd); border-radius: 12px; }
+.nav-month { max-width: none; }
+
+/* ── Grade principal: menu esquerdo | conteúdo | painel direito ─ */
+.app-layout {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: var(--gap);
+  max-width: none;
+  padding: var(--gap);
+  align-items: start;
+}
+.app-layout:has(> .sidebar.active) { grid-template-columns: 224px minmax(0, 1fr) 380px; }
+.app-layout > .main-content { grid-column: 2; grid-row: 1; }
+.app-layout > .sidebar { grid-column: 3; grid-row: 1; width: auto; border-radius: var(--radius); top: 92px; max-height: calc(100vh - 112px); }
+
+/* ── Menu esquerdo com filete no item ativo ─────────────────── */
+.app-layout > .action-buttons {
+  grid-column: 1; grid-row: 1;
+  position: sticky; top: 92px;
+  display: flex; flex-direction: column; flex-wrap: nowrap; gap: 4px;
+  margin: 0; padding: 14px 12px;
+  border-radius: var(--radius);
+  overflow: visible;
+}
+.app-layout > .action-buttons .btn-action {
+  flex: none; justify-content: flex-start; gap: 12px;
+  height: 42px; padding: 0 12px; margin: 0;
+  border: 0; border-radius: 12px;
+  color: var(--text-muted); font-weight: 500; font-size: 13.5px;
+  background: transparent; box-shadow: none;
+}
+.app-layout > .action-buttons .btn-action:hover { background: var(--surface-3); color: var(--text-main); }
+.app-layout > .action-buttons .btn-action.active {
+  background: var(--campo); color: var(--text-main); font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--glass-bd), inset 3px 0 0 var(--accent);
+}
+.app-layout > .action-buttons .btn-action .ic { width: 18px; height: 18px; color: currentColor; }
+.app-layout > .action-buttons .btn-action.active .ic { color: var(--text-main); }
+
+/* ícones em dois tons: a parte "du" é preenchida em tom suave; no item ativo, na cor de destaque */
+.ic .du { fill: currentColor; fill-opacity: .2; stroke: none; }
+.btn-action.active .ic .du { fill: var(--accent); fill-opacity: .55; }
+
+/* Telas estreitas (ou escala do Windows alta): menu só com ícones */
+@media (max-width: 1180px) {
+  .app-layout, .app-layout:has(> .sidebar.active) { grid-template-columns: 64px minmax(0, 1fr); }
+  .app-layout:has(> .sidebar.active) { grid-template-columns: 64px minmax(0, 1fr) 340px; }
+  .app-layout > .action-buttons { padding: 10px 8px; }
+  .app-layout > .action-buttons .btn-action { font-size: 0; justify-content: center; padding: 0; gap: 0; }
+  .app-layout > .action-buttons .btn-action .ic { margin: 0; }
+}
+@media (max-width: 860px) {
+  .app-layout:has(> .sidebar.active) { grid-template-columns: 64px minmax(0, 1fr); }
+  .app-layout > .sidebar { grid-column: 2; grid-row: 2; position: static; max-height: none; }
+}
+
+/* ── Componentes ────────────────────────────────────────────── */
+.card { border-radius: var(--radius); padding: 20px; }
+.btn-blue { background: var(--btn-forte); border-color: var(--btn-forte); color: var(--btn-forte-tx); border-radius: 12px; }
+.fab-button { border-radius: 18px; box-shadow: var(--shadow-pop); }
+.hist-btns button { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+
+/* ============================================================
+   Configs › Aparência
+   ============================================================ */
+.ap2 { display: flex; flex-direction: column; gap: 18px; }
+.ap2-sec { display: flex; flex-direction: column; gap: 10px; }
+.ap2-tit { font-family: var(--fonte-mono); font-size: 10.5px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.ap2-seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-3); }
+.ap2-seg button { flex: 1; height: 34px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font: 500 13px var(--fonte); cursor: pointer; }
+.ap2-seg button.on { background: var(--campo); color: var(--text-main); box-shadow: inset 0 0 0 1px var(--glass-bd), 0 1px 3px rgba(0,0,0,.08); }
+.ap2-fundos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ap2-fundo { display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: none; border: 0; padding: 0; cursor: pointer; color: var(--text-muted); font: 500 12px var(--fonte); }
+.ap2-fundo i { display: block; height: 46px; border-radius: 10px; border: 1px solid var(--line); background-size: cover; }
+.ap2-fundo.on { color: var(--text-main); }
+.ap2-fundo.on i { box-shadow: 0 0 0 2px var(--text-main); }
+.ap2-fundo[data-f="nevoa"] i   { background: linear-gradient(160deg, #F4F3F1, #CFCDCA); }
+.ap2-fundo[data-f="pedra"] i   { background: linear-gradient(135deg, #EEE9E2, #CCC6BC); }
+.ap2-fundo[data-f="grafite"] i { background: linear-gradient(180deg, #E6E8EB, #B9BDC2); }
+.ap2-fundo[data-f="linho"] i   { background: repeating-linear-gradient(90deg, rgba(0,0,0,.04) 0 1px, transparent 1px 4px), linear-gradient(170deg, #F1EFEB, #DEDBD5); }
+:root[data-theme="dark"] .ap2-fundo[data-f="nevoa"] i   { background: linear-gradient(160deg, #3A3936, #161514); }
+:root[data-theme="dark"] .ap2-fundo[data-f="pedra"] i   { background: linear-gradient(135deg, #3C3630, #171512); }
+:root[data-theme="dark"] .ap2-fundo[data-f="grafite"] i { background: linear-gradient(180deg, #373A3F, #131415); }
+:root[data-theme="dark"] .ap2-fundo[data-f="linho"] i   { background: repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 1px, transparent 1px 4px), linear-gradient(170deg, #302E2B, #161514); }
+.ap2-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ap2-preset { display: flex; flex-direction: column; gap: 8px; text-align: left; padding: 12px; border-radius: 14px; cursor: pointer;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--text-main); font: 600 13px var(--fonte); }
+.ap2-preset small { color: var(--text-muted); font-weight: 400; font-size: 11.5px; }
+.ap2-preset.on { box-shadow: 0 0 0 2px var(--text-main); }
+.ap2-bolas { display: flex; gap: 5px; }
+.ap2-bolas i { width: 18px; height: 18px; border-radius: 50%; display: block; }
+.ap2-cor { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ap2-cor:last-of-type { border-bottom: 0; }
+.ap2-cor .amostra { position: relative; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); flex: none; cursor: pointer; }
+.ap2-cor .amostra input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.ap2-cor .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ap2-cor .txt b { font-weight: 600; font-size: 13px; }
+.ap2-cor .txt span { color: var(--text-muted); font-size: 11.5px; line-height: 1.35; }
+.ap2-cor .txt .ctr { font-family: var(--fonte-mono); font-size: 10.5px; color: var(--text-muted); margin-top: 3px; }
+.ap2-cor .txt .ctr.baixo { color: var(--st-ruim); font-weight: 600; }
+.ap2-cor .hex { width: 78px; flex: none; height: 32px; padding: 0 8px; font: 500 12px var(--fonte-mono); border-radius: 9px; border: 1px solid var(--line); background: var(--campo); color: var(--text-main); }
+.ap2-linha { display: flex; gap: 8px; justify-content: space-between; align-items: center; }
+.ap2-btn2 { height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-main); font: 500 13px var(--fonte); cursor: pointer; }
+.ap2-btn { height: 38px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--btn-forte); color: var(--btn-forte-tx); font: 600 13px var(--fonte); cursor: pointer; }
+.ap2-btn:disabled { opacity: .45; cursor: default; }
+.ap2-previa { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+.ap2-previa .lin { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.ap2-barra { height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.ap2-barra i { display: block; height: 100%; }
+.ap2-nota { color: var(--text-muted); font-size: 11.5px; line-height: 1.5; }
+.ap2-chave { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ap2-chave span { display: flex; flex-direction: column; }
+.ap2-chave .ap2-seg { flex: none; width: 190px; }
+.ap2-chave small { color: var(--text-muted); font-size: 11.5px; }

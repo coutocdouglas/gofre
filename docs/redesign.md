@@ -38,7 +38,16 @@ Mostrar o contraste com o fundo (mínimo 4,5:1) e prévia ao vivo. Reaproveitar 
 - Random Grotesque e Sk-Modernist: da pasta pessoal do Douglas; uso só pessoal, **não entram no repositório público**.
 - Newsreader e JetBrains Mono: livres; embutir no instalador para funcionar sem internet.
 
-## A decidir
-- Combinação de fontes: A (Newsreader + Random Grotesque + JetBrains Mono), B (ZT Nature em tudo) ou C (Sk-Modernist + Newsreader).
-- Cores de status padrão (manter a Sóbria?).
-- Ícones duotone também no menu esquerdo?
+## Decidido (2026-12-09)
+- Fontes: combinação A (Newsreader + Random Grotesque + JetBrains Mono).
+- Cores de status padrão: Sóbria.
+- Menu esquerdo com ícones em dois tons.
+
+## Como a base foi feita
+- `static/css/visual.css`: carregado depois do `style.css`; redefine as variáveis que as telas já usam (`--surface`, `--text-main`, `--success`, `--warning`, `--danger`, `--accent`…), então todas as telas mudam juntas sem mexer em cálculos.
+- Atributos no `<html>`: `data-modo` (claro, escuro, auto), `data-theme` (light/dark, calculado), `data-fundo`, `data-status` (sobria, mineral, terrosa, classica, custom), `data-vidro` (on/off), `data-densidade`. Cores personalizadas em `--s-ok`, `--s-atencao`, `--s-ruim`, `--s-destaque`.
+- No tema escuro, as cores personalizadas são clareadas (45% da cor, 55% de branco) para manter o contraste.
+- Contraste: o vidro escuro foi suavizado (10% → 4% de branco) e os fundos escuros não passam de ~#2E2A26 atrás dos painéis; assim texto e status ficam acima de 4,5:1. Os tons de "atenção" da Mineral, Terrosa e Clássica ficaram um pouco mais escuros que no desenho pelo mesmo motivo.
+- Tela de Aparência: `static/js/aparencia.js` (contas puras em `AparenciaPuro`, testadas em `tests/test_aparencia.test.js`). Editar uma cor só mostra a prévia; grava ao clicar em "Aplicar cores".
+- Arquivo `aparencia.json` antigo é convertido sozinho (claro continua claro, escuro continua escuro, cores próprias são mantidas).
+- Fontes pessoais: o Gofre lê `%APPDATA%\Financeiro\fontes` (rota `/fontes-pessoais.css`). Nomes reconhecidos: arquivos que começam com `RandomGrotesque` ou `Sk-Modernist` (`.woff2`, `.woff`, `.ttf`, `.otf`); o peso vem do nome (Regular, Medium, SemiBold, Bold…). Essas fontes nunca entram no repositório nem no instalador publicado.

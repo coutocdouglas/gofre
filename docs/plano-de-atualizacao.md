@@ -144,36 +144,53 @@ Especificação resumida: `docs/redesign.md`.
 - Todas as telas atuais continuam existindo (Dashboard, Relatórios, Orçamento, Entradas, Cartão, Pontuais, Fixos, Configs e modal de Novo lançamento).
 
 **Visual**
-- [ ] Painéis de vidro translúcido sobre fundos em tons de cinza, em grade de 12 colunas alinhada e espaçamento de 20 px
-- [ ] Tema claro, escuro e automático
-- [ ] Fundos escolhidos em Configs › Aparência (4 opções, claro e escuro)
-- [ ] Números principais em serifa de peso médio, rótulos em caixa alta pequena
+- [x] Painéis de vidro translúcido sobre fundos em tons de cinza, espaçamento de 20 px (`static/css/visual.css`)
+- [ ] Grade de 12 colunas dentro de cada tela (na migração das telas)
+- [x] Tema claro, escuro e automático (o automático segue o Windows e troca sozinho)
+- [x] Fundos escolhidos em Configs › Aparência (Névoa, Pedra, Grafite e Linho, claro e escuro)
+- [x] Base da tipografia: números em serifa de peso médio (cartões e mês), rótulos em caixa alta pequena em mono
+- [ ] Números escritos direto no JavaScript das telas (ex.: Dashboard) ainda em negrito sem serifa: ajustar na migração de cada tela
 - [ ] Barra de dias do mês no painel "Disponível para gastar", com o dia de hoje em destaque
 - [ ] Ícones próprios em dois tons na barra de resumo (casa, prédio, raio, wifi, haltere, cartão, sacola, carteira, pessoas)
-- [ ] Menu lateral esquerdo com filete de destaque no item ativo
+- [x] Menu lateral esquerdo com filete de destaque no item ativo, com ícones em dois tons; em telas estreitas fica só com os ícones
 - [ ] Janelas do Windows (3C) no mesmo estilo
 
 **Cores de status personalizáveis (Configs › Aparência › Cores de status)**
-- [ ] Padrão "Sóbria": verde-petróleo (pago), bronze (atenção), bordô (estourou e destaque da marca), com versões mais claras no tema escuro
-- [ ] Presets Mineral, Terrosa e Clássica, mais 4 campos de cor personalizados (Pago, Atenção, Estourou, Destaque)
-- [ ] Mostrar o contraste de cada cor com o fundo (alvo mínimo 4,5:1) e uma prévia ao vivo
-- [ ] "Restaurar padrão" e "Aplicar cores"; reaproveitar as variáveis de cor e o `aparencia.js` que o programa já tem
+- [x] Padrão "Sóbria": verde-petróleo (pago), bronze (atenção), bordô (estourou e destaque da marca), com versões mais claras no tema escuro
+- [x] Presets Mineral, Terrosa e Clássica, mais 4 campos de cor personalizados (Pago, Atenção, Estourou, Destaque)
+- [x] Mostrar o contraste de cada cor com o fundo (alvo mínimo 4,5:1) e uma prévia ao vivo
+- [x] "Restaurar padrão" e "Aplicar cores"; reaproveitar as variáveis de cor e o `aparencia.js` que o programa já tem
 
 **Fontes**
-- [ ] Escolher a combinação: A (Newsreader nos números, Random Grotesque na interface, JetBrains Mono nos rótulos), B (ZT Nature em tudo, como hoje) ou C (Sk-Modernist com Newsreader)
-- [ ] Embutir as fontes no programa (a Random Grotesque, a ZT Nature e a Sk-Modernist são da pasta pessoal do Douglas; uso apenas pessoal, nunca em repositório público)
-- [ ] Newsreader e JetBrains Mono são gratuitas; baixar e embutir no instalador para funcionar sem internet
+- [x] Escolher a combinação (escolhida: A): A (Newsreader nos números, Random Grotesque na interface, JetBrains Mono nos rótulos), B (ZT Nature em tudo, como hoje) ou C (Sk-Modernist com Newsreader)
+- [x] Embutir as fontes no programa (a Random Grotesque, a ZT Nature e a Sk-Modernist são da pasta pessoal do Douglas; uso apenas pessoal, nunca em repositório público). A Random Grotesque é lida de `%APPDATA%\Financeiro\fontes` (fora do repositório); sem ela, a interface usa a ZT Nature
+- [ ] Copiar os arquivos da Random Grotesque para `%APPDATA%\Financeiro\fontes` (Douglas)
+- [x] Newsreader e JetBrains Mono são gratuitas; baixar e embutir no instalador para funcionar sem internet (`static/fonts/`, licença OFL)
 
 **Cuidados**
-- [ ] Desempenho: o efeito de vidro (blur) em máquina fraca; ter opção de desligar
-- [ ] Testar escala do Windows (100%, 125%, 150%) e telas menores que 1440 × 900
-- [ ] Contraste mínimo 4,5:1 nos dois temas
-- [ ] Os valores e exemplos do desenho são fictícios; no programa vêm do banco de dados
+- [x] Opção de desligar o efeito de vidro (Configs › Aparência › Efeito de vidro)
+- [ ] Desempenho: conferir o vidro em máquina fraca (Douglas)
+- [x] Telas menores que 1440 × 900 (testado no navegador em 1280 × 720, 1366 × 768 e 1536 × 864, sem rolagem lateral)
+- [ ] Testar a escala do Windows (100%, 125%, 150%) no programa instalado (Douglas)
+- [x] Contraste mínimo 4,5:1 nos dois temas (textos, presets e fundos medidos; os fundos escuros ficaram um pouco mais escuros que no desenho por isso)
+- [x] Os valores e exemplos do desenho são fictícios; no programa vêm do banco de dados
 
-**A decidir**
-- Combinação de fontes (A, B ou C)
-- Cores de status padrão: manter a Sóbria ou outra
-- Se o menu esquerdo também ganha ícones em dois tons
+**Decidido em 2026-12-09**
+- Fontes: combinação A (Newsreader nos números, Random Grotesque na interface, JetBrains Mono nos rótulos)
+- Cores de status padrão: Sóbria
+- Menu esquerdo: com ícones em dois tons
+
+**Próximo: migrar as telas, uma por vez (Sonnet 5.5)**
+- [ ] Dashboard (barra de dias, ícones da barra de resumo, números em serifa)
+- [ ] Relatórios
+- [ ] Orçamento
+- [ ] Entradas
+- [ ] Cartão
+- [ ] Pontuais
+- [ ] Fixos
+- [ ] Configs (incluindo a Aparência em página inteira, como no desenho)
+- [ ] Modal de Novo lançamento
+- [ ] Limpar do `style.css` as combinações de cores antigas (Concreto, Grafite etc.), que não são mais usadas
 
 ## Cuidados
 - Nenhuma senha ou chave secreta no código (repositório alimenta as atualizações).

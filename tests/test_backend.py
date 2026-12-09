@@ -179,46 +179,89 @@ def test_banco_antigo_sem_coluna_fixo_e_atualizado(tmp_path, monkeypatch):
     assert "fixo" in [r[1] for r in con.execute("PRAGMA table_info(regras_importacao)")]
 
 
+PADRAO_VISUAL = {"modo": "auto", "fundo": "nevoa", "status": "sobria", "densidade": "normal", "vidro": "on",
+                 "s_ok": "#3f6b5e", "s_atencao": "#7f5f40", "s_ruim": "#7a2c37", "s_destaque": "#7a2c37"}
+
+
 def test_aparencia_salva_e_valida(client, appmod):
-    assert client.get("/api/aparencia").get_json() == {"paleta": "concreto", "destaque": "bordo", "densidade": "normal", "tema": "dark", "cor": "#8c6bff", "sobre": "#FFFFFF",
-                                                       "status": "paleta", "s_ok": "#8fb39a", "s_ruim": "#cf8173", "s_atencao": "#cfae6e"}
-    r = client.post("/api/aparencia", json={"paleta": "areia", "destaque": "teal", "densidade": "compacta"})
-    assert r.get_json() == {"paleta": "areia", "destaque": "teal", "densidade": "compacta", "tema": "light", "cor": "#8c6bff", "sobre": "#FFFFFF",
-                          "status": "paleta", "s_ok": "#8fb39a", "s_ruim": "#cf8173", "s_atencao": "#cfae6e"}
-    r = client.post("/api/aparencia", json={"paleta": "neon", "destaque": "coral"})      # inválido é ignorado
-    assert r.get_json() == {"paleta": "areia", "destaque": "coral", "densidade": "compacta", "tema": "light", "cor": "#8c6bff", "sobre": "#FFFFFF",
-                          "status": "paleta", "s_ok": "#8fb39a", "s_ruim": "#cf8173", "s_atencao": "#cfae6e"}
+    assert client.get("/api/aparencia").get_json() == PADRAO_VISUAL
+    r = client.post("/api/aparencia", json={"modo": "claro", "fundo": "linho", "densidade": "compacta", "vidro": "off"})
+    assert r.get_json() == dict(PADRAO_VISUAL, modo="claro", fundo="linho", densidade="compacta", vidro="off")
+    r = client.post("/api/aparencia", json={"modo": "neon", "fundo": "praia", "status": "mineral"})      # inválido é ignorado
+    assert r.get_json() == dict(PADRAO_VISUAL, modo="claro", fundo="linho", densidade="compacta", vidro="off", status="mineral")
     html = client.get("/").get_data(as_text=True)
-    assert 'data-theme="light"' in html and 'data-paleta="areia"' in html and 'data-accent="coral"' in html
+    assert 'data-theme="light"' in html and 'data-modo="claro"' in html and 'data-fundo="linho"' in html
+    assert 'data-status="mineral"' in html and 'data-vidro="off"' in html
 
 
-def test_aparencia_cor_personalizada(client, appmod):
-    r = client.post("/api/aparencia", json={"destaque": "custom", "cor": "#C8F169"}).get_json()
-    assert r["destaque"] == "custom" and r["cor"] == "#c8f169" and r["sobre"] == "#14102B"
-    r = client.post("/api/aparencia", json={"cor": "vermelho; background:red"}).get_json()   # lixo é ignorado
-    assert r["cor"] == "#c8f169"
+def test_aparencia_modo_escuro_e_automatico(client):
+    client.post("/api/aparencia", json={"modo": "escuro"})
+    assert 'data-theme="dark"' in client.get("/").get_data(as_text=True)
+    client.post("/api/aparencia", json={"modo": "auto"})
     html = client.get("/").get_data(as_text=True)
-    assert 'data-accent="custom"' in html and "--a-custom:#c8f169" in html
+    assert 'data-modo="auto"' in html and "prefers-color-scheme: light" in html     # decide antes de desenhar
 
 
-def test_aparencia_antiga_padrao_vira_gofre(client, appmod):
+def test_aparencia_cores_de_status_personalizadas(client):
+    r = client.post("/api/aparencia", json={"status": "custom", "s_ok": "#112233", "s_ruim": "#ZZZZZZ",
+                                            "s_atencao": "#AABBCC", "s_destaque": "red; background:url(x)"}).get_json()
+    assert r["status"] == "custom" and r["s_ok"] == "#112233" and r["s_atencao"] == "#aabbcc"
+    assert r["s_ruim"] == "#7a2c37" and r["s_destaque"] == "#7a2c37"          # cor inválida é ignorada
+    assert client.post("/api/aparencia", json={"status": "invalido"}).get_json()["status"] == "custom"
+    assert client.get("/api/aparencia").get_json()["s_ok"] == "#112233"
+    assert "--s-ok:#112233" in client.get("/").get_data(as_text=True)
+
+
+def test_aparencia_antiga_vira_visual_novo(client, appmod):
     import json, os
     os.makedirs(appmod.pasta_config(), exist_ok=True)
-    with open(os.path.join(appmod.pasta_config(), "aparencia.json"), "w") as f:
-        json.dump({"paleta": "grafite", "destaque": "gold", "densidade": "compacta"}, f)
+    arq = os.path.join(appmod.pasta_config(), "aparencia.json")
+    with open(arq, "w") as f:                    # escuro antigo: vira escuro, mantém o tamanho
+        json.dump({"paleta": "concreto", "destaque": "bordo", "densidade": "compacta", "status": "paleta", "marca": "concreto2"}, f)
     a = client.get("/api/aparencia").get_json()
-    assert a["paleta"] == "concreto" and a["destaque"] == "bordo" and a["densidade"] == "compacta"
-    with open(os.path.join(appmod.pasta_config(), "aparencia.json"), "w") as f:      # escolha própria é respeitada
-        json.dump({"paleta": "grafite", "destaque": "teal"}, f)
-    assert client.get("/api/aparencia").get_json()["paleta"] == "grafite"
+    assert a == dict(PADRAO_VISUAL, modo="escuro", densidade="compacta")
+    with open(arq, "w") as f:                    # claro antigo: vira claro
+        json.dump({"paleta": "areia", "destaque": "teal"}, f)
+    assert client.get("/api/aparencia").get_json()["modo"] == "claro"
+    with open(arq, "w") as f:                    # arquivo bem antigo, só com "tema"
+        json.dump({"tema": "light", "destaque": "moss", "densidade": "normal"}, f)
+    assert client.get("/api/aparencia").get_json()["modo"] == "claro"
+    with open(arq, "w") as f:                    # cores de situação próprias continuam
+        json.dump({"paleta": "grafite", "status": "custom", "s_ok": "#00AA00", "s_ruim": "#aa0000", "s_atencao": "#aaaa00"}, f)
+    a = client.get("/api/aparencia").get_json()
+    assert a["status"] == "custom" and a["s_ok"] == "#00aa00" and a["s_ruim"] == "#aa0000" and a["s_destaque"] == "#7a2c37"
 
 
-def test_aparencia_le_arquivo_da_versao_anterior(client, appmod):
-    import json, os
+def test_aparencia_arquivo_estragado_usa_padrao(client, appmod):
+    import os
     os.makedirs(appmod.pasta_config(), exist_ok=True)
     with open(os.path.join(appmod.pasta_config(), "aparencia.json"), "w") as f:
-        json.dump({"tema": "light", "destaque": "moss", "densidade": "normal"}, f)
-    assert client.get("/api/aparencia").get_json()["paleta"] == "claro"
+        f.write("[1, 2")
+    assert client.get("/api/aparencia").get_json() == PADRAO_VISUAL
+
+
+def test_aparencia_gravada_nao_e_migrada_de_novo(client, appmod):
+    client.post("/api/aparencia", json={"modo": "auto", "fundo": "pedra"})
+    assert client.get("/api/aparencia").get_json()["modo"] == "auto"           # "auto" não vira "escuro"
+
+
+def test_fontes_pessoais_vem_da_pasta_do_computador(client, appmod):
+    import os
+    assert client.get("/fontes-pessoais.css").get_data(as_text=True).strip() == ""
+    assert 'fontes-pessoais.css' not in client.get("/").get_data(as_text=True)
+    pasta = appmod.pasta_fontes()
+    os.makedirs(pasta, exist_ok=True)
+    for nome in ("RandomGrotesque-Regular.woff2", "Random_Grotesque-SemiBold.otf", "Outra-Fonte.woff2", "leiame.txt"):
+        with open(os.path.join(pasta, nome), "wb") as f:
+            f.write(b"fonte")
+    css = client.get("/fontes-pessoais.css").get_data(as_text=True)
+    assert 'font-family: "Random Grotesque"; font-weight: 400' in css and 'RandomGrotesque-Regular.woff2' in css
+    assert 'font-weight: 600' in css and 'format("opentype")' in css
+    assert "Outra-Fonte" not in css and "leiame" not in css
+    assert 'fontes-pessoais.css' in client.get("/").get_data(as_text=True)
+    assert client.get("/fontes-pessoais/RandomGrotesque-Regular.woff2").data == b"fonte"
+    assert client.get("/fontes-pessoais/Outra-Fonte.woff2").status_code == 404
+    assert client.get("/fontes-pessoais/..%2Fconfig.json").status_code == 404
 
 
 def test_regra_gasto_fixo_guarda_meses_pulados(client, appmod):
@@ -276,14 +319,6 @@ def test_fechar_mes_grava_reabre_e_desfaz(client, appmod, monkeypatch):
     r = client.post("/api/historico/desfazer").get_json()
     assert r["ok"] and "Reabriu" in r["descricao"], r
     assert len(lista(client, "/api/meses_fechados")) == 1
-
-
-def test_aparencia_cores_de_situacao(client):
-    r = client.post("/api/aparencia", json={"status": "custom", "s_ok": "#112233", "s_ruim": "#ZZZZZZ", "s_atencao": "#AABBCC"}).get_json()
-    assert r["status"] == "custom" and r["s_ok"] == "#112233" and r["s_atencao"] == "#aabbcc"
-    assert r["s_ruim"] == "#cf8173"                       # cor inválida é ignorada
-    assert client.post("/api/aparencia", json={"status": "invalido"}).get_json()["status"] == "custom"
-    assert client.get("/api/aparencia").get_json()["s_ok"] == "#112233"
 
 
 def test_atualizacao_desligada_sem_repositorio(client, appmod):

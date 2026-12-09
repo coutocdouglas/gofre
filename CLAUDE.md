@@ -19,7 +19,7 @@ Repositório público: `coutocdouglas/gofre`. Versão atual: ver `APP_VERSAO` em
 ## Comandos
 ```
 py -m pip install -r requirements-dev.txt
-py -m pytest -q                      # testes Python (230 passam)
+py -m pytest -q                      # testes Python (232 passam)
 for f in tests/*.test.js; do node "$f"; done   # testes JS
 py app.py                            # abre no navegador (porta 5000)
 py main.py                           # janela própria
