@@ -186,7 +186,7 @@ Especificação resumida: `docs/redesign.md`.
 - [x] Relatórios (visão geral do desenho; Comparar meses, Fechar mês e Análise com IA continuam como links)
 - [x] Orçamento (organizador do mês com sugestões da média de 3 meses, orçamento deste mês e painel "Definir valores"; a "Meta de poupança" fica para a 4D)
 - [x] Entradas (cartão de total, tabela de lançamentos com valor editável, regras recorrentes e painel "Nova entrada")
-- [ ] Cartão
+- [x] Cartão (cartões em abas, fatura em destaque, compras com ações por linha, próximas faturas e "Para classificar" com sugestões)
 - [ ] Pontuais
 - [ ] Fixos
 - [ ] Configs (incluindo a Aparência em página inteira, como no desenho)

@@ -16,7 +16,18 @@
         const ult = passadas.length ? 'Recebido em ' + ddmm(passadas.map(t => t.data).sort().pop()) + '. ' : '';
         return ult + (futuras.length ? 'Próxima entrada em ' + ddmm(futuras[0].data) + '.' : 'Nenhuma entrada prevista nos próximos dias.');
     }
-    global.TelasPuro = { notaEntradas };
+
+    // pessoas de uma divisão: "Douglas", "Douglas e Ana", "Douglas, Ana e Bia"
+    function listaNomes(nomes) { return nomes.length <= 1 ? (nomes[0] || '—') : nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1]; }
+    // categorias sugeridas para um lançamento sem categoria: a de lançamentos com a mesma descrição primeiro, depois as mais usadas
+    function sugerirCategorias(item, faturas, max) {
+        const uso = {}, igual = {};
+        faturas.forEach(f => { if (!f.cat_id) return; uso[f.cat_id] = (uso[f.cat_id] || 0) + 1; if (f.desc === item.desc) igual[f.cat_id] = (igual[f.cat_id] || 0) + 1; });
+        const ordem = Object.keys(uso).sort((a, b) => (igual[b] || 0) - (igual[a] || 0) || uso[b] - uso[a]);
+        return { ids: ordem.slice(0, max || 3), sugerida: ordem.length && igual[ordem[0]] ? ordem[0] : null };
+    }
+    function diasAte(deIso, paraIso) { return Math.round((Date.parse(paraIso + 'T12:00:00') - Date.parse(deIso + 'T12:00:00')) / 86400000); }
+    global.TelasPuro = { notaEntradas, listaNomes, sugerirCategorias, diasAte };
 
     if (typeof document === 'undefined') return;
 
@@ -55,5 +66,108 @@
         i.addEventListener('blur', fim);
         i.addEventListener('keydown', e => { if (e.key === 'Enter') i.blur(); if (e.key === 'Escape') { i.value = valor; i.blur(); } });
     }
-    global.Telas = { entradas, editarValor };
+
+    // ---- Cartão (Cartao.dc.html)
+    const est = { cartao: null, escolhas: {} };
+    const IC_ARQ = '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/>';
+    function somaFatura(lista) { return lista.reduce((s, f) => s + (Number(f.valor_parcela) || 0), 0); }
+    function proximoMes(ym) { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5)), 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+    const MES_NOME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+    function faturas(area, ym) {
+        const cartoes = db_cartoes;
+        if (!cartoes.length) { area.innerHTML = '<div class="fat dc"><section class="g" style="grid-column:1/13"><div class="ph"><span>Cartão de Crédito</span></div><p class="mu">Nenhum cartão cadastrado.</p><div><button class="btn" onclick="Telas.novoCartao()">Cadastrar cartão</button></div></section></div>'; return; }
+        if (!est.cartao || !cartoes.some(c => c.id === est.cartao)) est.cartao = cartoes[0].id;
+        const c = cartoes.find(x => x.id === est.cartao), hoje = hojeIso();
+        const doMes = db_faturas.filter(f => f.cartao_id === c.id && f.mes_fatura === ym);
+        const ref = doMes.find(f => f.data_inicio || f.fechamento_dia) || {};
+        const ini = ref.data_inicio || null, fim = ref.fechamento_dia || null;
+        const dentro = doMes.filter(f => !f.data_compra || f.total_parcelas > 1 || (!(ini && f.data_compra < ini) && !(fim && f.data_compra > fim)));
+        const fora = doMes.filter(f => f.data_compra && f.total_parcelas <= 1 && ((ini && f.data_compra < ini) || (fim && f.data_compra > fim)));
+        const filtro = (typeof filtroFaturaPessoa !== 'undefined' ? filtroFaturaPessoa : {})[c.id] || null;
+        const exibir = (filtro ? dentro.filter(t => t.divisao.some(d => d.pessoa_id === filtro)) : dentro).slice()
+            .sort((a, b) => (b.total_parcelas > 1) - (a.total_parcelas > 1) || (a.data_compra || '').localeCompare(b.data_compra || ''));
+        const total = somaFatura(dentro);
+        const paga = global.isPagoFatura(c.id, ym);
+        const venc = ym + '-' + String(Math.min(parseInt(c.vencimento, 10) || 1, new Date(Number(ym.slice(0, 4)), Number(ym.slice(5)), 0).getDate())).padStart(2, '0');
+        const fecha = fim ? ddmm(fim) : (c.fechamento ? String(c.fechamento).padStart(2, '0') + '/' + ym.slice(5) : null);
+        const dias = diasAte(hoje, venc);
+        const notaVenc = paga ? 'Fatura paga.' : dias > 0 ? 'Vence em ' + ddmm(venc) + ', daqui a ' + dias + (dias === 1 ? ' dia.' : ' dias.') : dias === 0 ? 'Vence hoje (' + ddmm(venc) + ').' : 'Venceu em ' + ddmm(venc) + ', há ' + (-dias) + (dias === -1 ? ' dia.' : ' dias.');
+
+        const chips = cartoes.map(x => '<button class="chip chip-cartao' + (x.id === c.id ? ' on' : '') + '" onclick="Telas.cartao(\'' + x.id + '\')"><i class="pt" style="background:' + esc(x.cor) + '"></i>' + esc(x.nome) + '</button>').join('') +
+            '<button class="chip chip-cartao" onclick="Telas.novoCartao()">' + ICO('<path d="M12 5v14M5 12h14"/>', 13) + 'Cartão</button>';
+
+        // pessoas (filtro) e janela da fatura
+        const porPessoa = {};
+        dentro.forEach(t => t.divisao.forEach(d => porPessoa[d.pessoa_id] = (porPessoa[d.pessoa_id] || 0) + d.valor));
+        const pessoas = Object.keys(porPessoa).map(pid => { const p = db_pessoas.find(x => x.id === pid); return '<button class="chip peq-chip' + (filtro === pid ? ' on' : '') + '" onclick="toggleFiltroPessoa(\'' + c.id + '\',\'' + pid + '\')">' + esc(p ? p.nome : '…') + ' · ' + moeda(porPessoa[pid]) + '</button>'; }).join('');
+        const barra = '<div class="fat-barra">' + pessoas +
+            '<span class="mu peq" style="margin-left:auto">Início</span><input type="date" class="fld mini" value="' + (ini || '') + '" onchange="salvarAbrangenciaFatura(\'' + c.id + '\',\'' + ym + '\',\'inicio\',this.value)">' +
+            '<span class="mu peq">Fecha</span><input type="date" class="fld mini" value="' + (fim || '') + '" onchange="salvarAbrangenciaFatura(\'' + c.id + '\',\'' + ym + '\',\'fechamento\',this.value)">' +
+            '<button class="btn2 mini" onclick="abrirEstorno(\'' + c.id + '\',\'' + ym + '\')">' + ICO('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>', 13) + 'Estorno</button></div>';
+
+        const semCat = doMes.filter(f => !f.cat_id).length;
+        const linhas = exibir.map(t => {
+            const cat = db_categorias.find(x => x.id === t.cat_id);
+            const sub = cat ? cat.subcategorias.find(x => x.id === t.subcat_id) : null;
+            const estorno = t.valor_parcela < 0;
+            const nomes = listaNomes(t.divisao.map(d => (db_pessoas.find(x => x.id === d.pessoa_id) || {}).nome || 'Pessoa'));
+            const tags = (t.fixo ? '<span class="tag">Fixo</span>' : '') + (estorno ? '<span class="tag ok">Estorno</span>' : '');
+            return '<tr class="lin" onclick="Telas.acoesLinha(this)"><td>' + (t.data_compra ? ddmm(t.data_compra) : '—') + '</td><th scope="row" style="font-weight:500">' + tags + esc(t.desc) + '</th>' +
+                '<td>' + (cat ? esc(cat.nome) + (sub ? ' <span class="mu">· ' + esc(sub.nome) + '</span>' : '') : '<span class="chip peq-chip clas">Classificar</span>') + '</td>' +
+                '<td>' + t.parcela_atual + '/' + t.total_parcelas + '</td><td class="mu">' + esc(nomes) + '</td><td class="' + (estorno ? 'ok ' : '') + 'val">' + moeda(t.valor_parcela) + '</td></tr>' +
+                '<tr class="acoes" hidden><td colspan="6"><div class="acoes-in"><input type="number" step="0.01" class="fld mini" value="' + Number(t.valor_parcela).toFixed(2) + '" onchange="editarValorFatura(\'' + t.id + '\', this.value)" aria-label="Valor">' +
+                '<button class="btn2 mini" onclick="alternarFixoFatura(\'' + t.id + '\')" title="Mostrar (ou tirar) esta dívida na aba Gastos Fixos, sem somar duas vezes">' + (t.fixo ? 'Tirar de fixos' : 'Marcar fixo') + '</button>' +
+                '<button class="btn2 mini" onclick="abrirEdicaoFatura(\'' + t.id + '\')">Editar</button><button class="btn2 mini ruim" onclick="deletarFatura(\'' + t.id + '\')">Excluir</button></div></td></tr>';
+        }).join('');
+        const foraHtml = fora.length ? '<details class="fora"><summary>' + fora.length + (fora.length === 1 ? ' gasto fora' : ' gastos fora') + ' da janela ' + (ini ? ddmm(ini) : '') + (ini && fim ? ' → ' : '') + (fim ? ddmm(fim) : '') + '</summary>' +
+            fora.map(t => '<div class="row" style="padding:6px 0"><span>' + esc(t.desc) + ' <span class="mu peq">' + (t.data_compra ? ddmm(t.data_compra) : '') + ' · ' + moeda(t.valor_parcela) + '</span></span><span><button class="btn2 mini" onclick="abrirEdicaoFatura(\'' + t.id + '\')">Editar</button> <button class="btn2 mini ruim" onclick="deletarFatura(\'' + t.id + '\')">Excluir</button></span></div>').join('') + '</details>' : '';
+
+        // próximas faturas: outros cartões neste mês (se abertos) e todos no mês seguinte
+        const prox = [];
+        cartoes.forEach(x => { if (x.id === c.id) return; const t = somaFatura(db_faturas.filter(f => f.cartao_id === x.id && f.mes_fatura === ym)); if (t > 0 && !global.isPagoFatura(x.id, ym)) prox.push(['Fatura ' + x.nome + ' · ' + ddmm(ym + '-' + String(parseInt(x.vencimento, 10) || 1).padStart(2, '0')), t]); });
+        const seg = proximoMes(ym);
+        cartoes.forEach(x => { const t = somaFatura(db_faturas.filter(f => f.cartao_id === x.id && f.mes_fatura === seg)); if (t > 0) prox.push([x.nome + ' · ' + MES_NOME[Number(seg.slice(5)) - 1], t]); });
+        const proxHtml = prox.length ? prox.map(p => '<div class="row lin2"><span>' + esc(p[0]) + '</span><span class="n2">' + moeda(p[1]) + '</span></div>').join('') : '<p class="mu">Nenhuma fatura a vencer nos próximos meses.</p>';
+
+        // para classificar
+        const todas = db_faturas;
+        const clas = doMes.filter(f => !f.cat_id).slice(0, 6).map(t => {
+            const sug = sugerirCategorias(t, todas, 3);
+            const escolha = est.escolhas[t.id] !== undefined ? est.escolhas[t.id] : sug.sugerida;
+            const ids = sug.ids.length ? sug.ids : db_categorias.slice(0, 3).map(x => x.id);
+            const bt = ids.map(id => { const cat = db_categorias.find(x => x.id === id); return cat ? '<button class="chip peq-chip' + (escolha === id ? ' on' : '') + '" onclick="Telas.escolher(\'' + t.id + '\',\'' + id + '\')">' + esc(cat.nome) + '</button>' : ''; }).join('');
+            const cartao = db_cartoes.find(x => x.id === t.cartao_id);
+            return '<div class="tile"><div class="row"><b>' + esc(t.desc) + '</b><b class="n2">' + moeda(t.valor_parcela) + '</b></div><div class="mu peq">' + esc(cartao ? cartao.nome : '') + (t.data_compra ? ' · ' + ddmm(t.data_compra) : '') + ' · ' + (sug.sugerida ? 'categoria sugerida' : 'sem sugestão') + '</div><div class="fat-cat">' + bt + '</div></div>';
+        }).join('') || '<p class="mu">Tudo classificado neste mês.</p>';
+
+        area.innerHTML = '<div class="fat dc"><div class="fat-chips">' + chips + '</div>' +
+            '<section class="g hero fat-hero"><div class="mono">Fatura ' + esc(c.nome) + (fecha ? ' · fechada em ' + fecha : '') + '</div><div class="row" style="align-items:flex-end"><div><div class="serif n ent-total">' + moeda(total) + '</div><p class="mu" style="margin-top:6px">' + notaVenc + '</p></div>' +
+            '<div class="fat-bt"><button class="btn2 claro" onclick="abrirImportacao()">' + ICO(IC_ARQ, 15) + 'Importar PDF</button><button class="btn claro" onclick="togglePagoFatura(\'' + c.id + '\',\'' + ym + '\')">' + ICO('<path d="M5 12.5l4.5 4.5L19 7"/>', 15) + (paga ? 'Desmarcar paga' : 'Marcar como paga') + '</button></div></div></section>' +
+            '<section class="g fat-compras"><div class="ph"><span>Compras da fatura</span><span class="mono">' + dentro.length + (dentro.length === 1 ? ' lançamento' : ' lançamentos') + (semCat ? ' · ' + semCat + ' para classificar' : '') + '</span></div>' + barra + foraHtml +
+            (exibir.length ? '<div class="sc"><table class="t"><thead><tr><th style="width:9%">Data</th><th style="width:29%">Descrição</th><th style="width:20%">Categoria</th><th style="width:10%">Parcela</th><th style="width:20%">De quem</th><th style="width:12%;text-align:right">Valor</th></tr></thead><tbody>' + linhas + '</tbody></table></div>' : '<p class="mu">Nenhum gasto registrado.</p>') + '</section>' +
+            '<section class="g fat-prox"><div class="ph"><span>Próximas faturas</span></div>' + proxHtml + '<div style="flex:1"></div><p class="mu peq">Já com as parcelas que continuam nos próximos meses.</p></section>' +
+            '<section class="g fat-clas"><div class="ph"><span>Para classificar</span></div><div class="sc">' + clas + '</div><button class="pf-btn" onclick="Telas.confirmarCategorias()">Confirmar categorias</button></section></div>';
+    }
+    function acoesLinha(tr) {
+        const prox = tr.nextElementSibling, aberto = prox && !prox.hidden;
+        document.querySelectorAll('.fat tr.acoes').forEach(x => x.hidden = true);
+        if (prox && prox.classList.contains('acoes')) prox.hidden = aberto;
+    }
+    function escolher(id, cat) { est.escolhas[id] = est.escolhas[id] === cat ? null : cat; global.renderizarApp(); }
+    function confirmarCategorias() {
+        let n = 0;
+        db_faturas.forEach(f => {
+            if (f.cat_id) return;
+            const ym = f.mes_fatura;
+            const e = est.escolhas[f.id] !== undefined ? est.escolhas[f.id] : sugerirCategorias(f, db_faturas, 3).sugerida;
+            if (e) { f.cat_id = e; n++; }
+        });
+        est.escolhas = {};
+        if (!n) { if (global.mostrarAviso) global.mostrarAviso('Escolha uma categoria em cada lançamento.', 'info'); return; }
+        global.sincronizarFaturas();
+    }
+    function cartao(id) { est.cartao = id; global.renderizarApp(); }
+    function novoCartao() { global.abrirPainel('configs'); if (global.abrirConfigCartoes) global.abrirConfigCartoes(); }
+    global.Telas = { entradas, editarValor, faturas, acoesLinha, escolher, confirmarCategorias, cartao, novoCartao };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

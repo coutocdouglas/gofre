@@ -21,3 +21,16 @@ test('nota das entradas: mês vazio e mês futuro', () => {
     assert.equal(T.notaEntradas([], '2026-12', '2026-12-09'), 'Nenhuma entrada neste mês.');
     assert.equal(T.notaEntradas([{ data: '2027-01-05' }], '2027-01', '2026-12-09'), '1 entrada prevista neste mês.');
 });
+
+test('nomes de quem: um, dois ou mais', () => {
+    assert.equal(T.listaNomes(['Douglas']), 'Douglas');
+    assert.equal(T.listaNomes(['Douglas', 'Ana']), 'Douglas e Ana');
+    assert.equal(T.listaNomes(['A', 'B', 'C']), 'A, B e C');
+});
+test('sugestão de categoria: a da mesma descrição primeiro, depois as mais usadas', () => {
+    const f = [{ desc: 'Uber', cat_id: 't' }, { desc: 'Uber', cat_id: 't' }, { desc: 'Mesa', cat_id: 'r' }, { desc: 'X', cat_id: 'l' }, { desc: 'Y', cat_id: 'l' }, { desc: 'Z', cat_id: 'l' }];
+    const s = T.sugerirCategorias({ desc: 'Mesa' }, f, 3);
+    assert.equal(s.sugerida, 'r'); assert.equal(s.ids[0], 'r'); assert.equal(s.ids.length, 3);
+    assert.equal(T.sugerirCategorias({ desc: 'Novo' }, f, 3).sugerida, null);
+});
+test('dias até o vencimento', () => { assert.equal(T.diasAte('2026-12-09', '2026-12-15'), 6); });
