@@ -232,7 +232,7 @@ def main():
         width=int(config["largura"]), height=int(config["altura"]),
         x=config["x"], y=config["y"],
         min_size=(1000, 650),
-        background_color="#181311",
+        background_color="#2a2a2c",
         hidden=bool(minimizado and estado["bandeja"] is not None),
     )
     estado["janela"] = janela

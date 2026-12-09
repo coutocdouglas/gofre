@@ -6,6 +6,9 @@ memoria/
 senhas_pdf.json
 aparencia.json
 config.json
+# fontes pessoais (Random Grotesque, Sk-Modernist): uso só pessoal, nunca no repositório
+/fontes/
+*.otf
 *.pdf
 *.log
 

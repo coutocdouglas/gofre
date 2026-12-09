@@ -979,33 +979,30 @@ def iniciar_bot_telegram():
 # ============================================================
 # Aparência (tema, cor de destaque, tamanho). Fica em arquivo próprio ao lado da pasta 'memoria',
 # não no banco: assim não entra no histórico de desfazer e não mexe nos seus dados.
-APP_VERSAO = "2.6.2"
-PALETAS_ESCURAS = ("concreto", "gofre", "grafite", "meianoite", "floresta", "vinho", "ardosia", "preto")
-PALETAS_CLARAS = ("claro", "areia", "mar", "menta")
-APARENCIA_PADRAO = {"paleta": "concreto", "destaque": "bordo", "densidade": "normal", "status": "paleta"}
-APARENCIA_VALORES = {"paleta": PALETAS_ESCURAS + PALETAS_CLARAS,
-                     "destaque": ("bordo", "gold", "steel", "moss", "violet", "coral", "teal", "rose", "orange", "lime", "custom"),
+APP_VERSAO = "2.7.0"
+PALETAS_CLARAS = ("claro", "areia", "mar", "menta")      # só para ler o arquivo das versões antigas
+APARENCIA_PADRAO = {"modo": "auto", "fundo": "nevoa", "status": "sobria", "densidade": "normal", "vidro": "on"}
+APARENCIA_VALORES = {"modo": ("claro", "escuro", "auto"),
+                     "fundo": ("nevoa", "pedra", "grafite", "linho"),
+                     "status": ("sobria", "mineral", "terrosa", "classica", "custom"),
                      "densidade": ("compacta", "normal", "confortavel"),
-                     "status": ("paleta", "suave", "classico", "azul", "cremebordo", "custom")}
-COR_PADRAO = "#8c6bff"
-# cores de "situação" (positivo / negativo / atenção) quando o jeito é personalizado
-STATUS_CHAVES = {"s_ok": "#8fb39a", "s_ruim": "#cf8173", "s_atencao": "#cfae6e"}
+                     "vidro": ("on", "off")}
+# cores de status quando o preset é "custom" (Pago, Atenção, Estourou, Destaque); padrão = Sóbria
+STATUS_CHAVES = {"s_ok": "#3f6b5e", "s_atencao": "#7f5f40", "s_ruim": "#7a2c37", "s_destaque": "#7a2c37"}
+VISUAL_VERSAO = 2      # 2 = redesign (vidro, tema claro/escuro/automático)
 
 
 def _cor_valida(c):
     return isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) is not None
 
 
-def _cor_sobre(hex_):
-    """Texto escuro ou claro, conforme a cor de fundo (para botões com a cor de destaque)."""
-    r, g, b = (int(hex_[i:i + 2], 16) for i in (1, 3, 5))
-    return "#14102B" if (0.299 * r + 0.587 * g + 0.114 * b) > 150 else "#FFFFFF"
-
-
-def _com_tema(a):
-    a["tema"] = "light" if a["paleta"] in PALETAS_CLARAS else "dark"
-    a["sobre"] = _cor_sobre(a["cor"])
-    return a
+def _migrar_aparencia_antiga(salvo):
+    """Arquivo de antes do redesign: guarda só o que ainda faz sentido (claro ou escuro, tamanho, cores próprias)."""
+    claro = salvo.get("paleta") in PALETAS_CLARAS or (not salvo.get("paleta") and salvo.get("tema") == "light")
+    novo = {"modo": "claro" if claro else "escuro", "densidade": salvo.get("densidade")}
+    if salvo.get("status") == "custom":
+        novo.update(status="custom", s_ok=salvo.get("s_ok"), s_atencao=salvo.get("s_atencao"), s_ruim=salvo.get("s_ruim"))
+    return novo
 
 
 def ler_aparencia():
@@ -1014,17 +1011,14 @@ def ler_aparencia():
             salvo = json.load(f)
     except (OSError, ValueError):
         salvo = {}
-    if "paleta" not in salvo and salvo.get("tema") == "light":      # arquivo da versão anterior
-        salvo["paleta"] = "claro"
-    padrao_antigo = salvo.get("paleta", "grafite") in ("grafite", "gofre") and salvo.get("destaque", "gold") in ("gold", "violet")
-    if salvo.get("marca") == "concreto" or (not salvo.get("marca") and padrao_antigo):
-        salvo.pop("paleta", None)      # quem nunca escolheu outra aparência passa a ver o visual novo (Concreto)
-        salvo.pop("destaque", None)
+    if not isinstance(salvo, dict):
+        salvo = {}
+    if salvo and salvo.get("visual") != VISUAL_VERSAO:
+        salvo = _migrar_aparencia_antiga(salvo)
     a = {k: (salvo.get(k) if salvo.get(k) in v else APARENCIA_PADRAO[k]) for k, v in APARENCIA_VALORES.items()}
-    a["cor"] = salvo["cor"] if _cor_valida(salvo.get("cor")) else COR_PADRAO
     for k, padrao in STATUS_CHAVES.items():
-        a[k] = salvo[k] if _cor_valida(salvo.get(k)) else padrao
-    return _com_tema(a)
+        a[k] = salvo[k].lower() if _cor_valida(salvo.get(k)) else padrao
+    return a
 
 
 # ---------- Aviso de versão nova (GitHub) ----------
@@ -1148,25 +1142,68 @@ def api_aparencia():
         for k, v in APARENCIA_VALORES.items():
             if corpo.get(k) in v:
                 atual[k] = corpo[k]
-        if _cor_valida(corpo.get("cor")):
-            atual["cor"] = corpo["cor"].lower()
         for k in STATUS_CHAVES:
             if _cor_valida(corpo.get(k)):
                 atual[k] = corpo[k].lower()
-        atual.pop("tema", None)
-        atual.pop("sobre", None)
-        atual["marca"] = "concreto2"
         os.makedirs(pasta_config(), exist_ok=True)
         with open(os.path.join(pasta_config(), "aparencia.json"), "w", encoding="utf-8") as f:
-            json.dump(atual, f, ensure_ascii=False)
-        atual.pop("marca", None)
-        return jsonify(_com_tema(atual))
+            json.dump(dict(atual, visual=VISUAL_VERSAO), f, ensure_ascii=False)
+        return jsonify(atual)
     return jsonify(ler_aparencia())
+
+
+# Fontes pessoais (ex.: Random Grotesque): ficam só no computador, em %APPDATA%\Financeiro\fontes,
+# nunca no repositório. O CSS é montado a partir dos arquivos que estiverem lá.
+FONTES_EXT = {".woff2": "woff2", ".woff": "woff", ".ttf": "truetype", ".otf": "opentype"}
+FONTES_PESOS = (("extralight", 200), ("semibold", 600), ("demibold", 600), ("extrabold", 800), ("light", 300),
+                ("medium", 500), ("bold", 700), ("black", 900), ("thin", 100), ("regular", 400), ("book", 400))
+FONTES_FAMILIAS = {"randomgrotesque": "Random Grotesque", "skmodernist": "Sk-Modernist"}
+
+
+def pasta_fontes():
+    return os.path.join(pasta_config(), "fontes")
+
+
+def _fontes_pessoais():
+    """[(arquivo, família, peso, estilo, formato)] das fontes reconhecidas na pasta de fontes pessoais."""
+    try:
+        nomes = sorted(os.listdir(pasta_fontes()))
+    except OSError:
+        return []
+    achadas = []
+    for nome in nomes:
+        base, ext = os.path.splitext(nome)
+        chave = re.sub(r"[^a-z]", "", base.lower())
+        familia = next((f for k, f in FONTES_FAMILIAS.items() if chave.startswith(k)), None)
+        if ext.lower() not in FONTES_EXT or not familia:
+            continue
+        resto = chave[len(next(k for k in FONTES_FAMILIAS if chave.startswith(k))):]
+        peso = next((p for k, p in FONTES_PESOS if k in resto), 400)
+        estilo = "italic" if "italic" in resto or "oblique" in resto else "normal"
+        achadas.append((nome, familia, peso, estilo, FONTES_EXT[ext.lower()]))
+    return achadas
+
+
+@app.route("/fontes-pessoais.css")
+def fontes_pessoais_css():
+    regras = [f'@font-face {{ font-family: "{fam}"; font-weight: {peso}; font-style: {estilo}; font-display: swap; '
+              f'src: url("/fontes-pessoais/{nome}") format("{fmt}"); }}'
+              for nome, fam, peso, estilo, fmt in _fontes_pessoais()]
+    return app.response_class("\n".join(regras) + "\n", mimetype="text/css", headers={"Cache-Control": "no-cache"})
+
+
+@app.route("/fontes-pessoais/<path:nome>")
+def fontes_pessoais_arquivo(nome):
+    from flask import send_from_directory, abort
+    if nome not in {f[0] for f in _fontes_pessoais()}:
+        abort(404)
+    return send_from_directory(pasta_fontes(), nome)
 
 
 @app.route("/")
 def index():
-    return render_template("index.html", aparencia=ler_aparencia(), versao=APP_VERSAO)
+    return render_template("index.html", aparencia=ler_aparencia(), versao=APP_VERSAO,
+                           tem_fonte_pessoal=bool(_fontes_pessoais()))
 
 
 # ============================================================
