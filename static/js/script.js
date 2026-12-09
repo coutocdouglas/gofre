@@ -2587,7 +2587,7 @@ function renderizarListaCategorias() {
 
 // ==== CONTROLE MODAL LANÇAMENTO E EDIÇÃO FATURAS ====
 function abrirModalLancamento() {
-    document.getElementById('modal-titulo').innerHTML = '<svg class="ic ic-t"><use href="#i-plus"/></svg>Novo Lançamento';
+    document.getElementById('modal-titulo').textContent = 'Novo lançamento';
     document.getElementById('edit-fatura-id').value = "";
     document.getElementById('novo-lanc-desc').value = '';
     document.getElementById('novo-lanc-valor').value = '';
@@ -3629,7 +3629,7 @@ function abrirEdicaoFatura(id) {
     if (!fatura) return;
     // Se parcelado: abre modal de edição completa com todas as parcelas
     if (fatura.total_parcelas > 1) { abrirEdicaoParcelasFatura(id); return; }
-    document.getElementById('modal-titulo').innerHTML = '<svg class="ic ic-t"><use href="#i-edit"/></svg>Editar Lançamento';
+    document.getElementById('modal-titulo').textContent = 'Editar lançamento';
     document.getElementById('edit-fatura-id').value = fatura.id;
     document.getElementById('novo-lanc-destino').value = "cartao";
     

@@ -190,7 +190,7 @@ Especificação resumida: `docs/redesign.md`.
 - [x] Pontuais
 - [x] Fixos
 - [x] Configs (incluindo a Aparência em página inteira, como no desenho)
-- [ ] Modal de Novo lançamento
+- [x] Modal de Novo lançamento
 - [ ] Limpar do `style.css` as combinações de cores antigas (Concreto, Grafite etc.), que não são mais usadas
 
 ## Cuidados

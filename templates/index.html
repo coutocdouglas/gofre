@@ -327,12 +327,12 @@
     <div class="modal-content" style="max-width:540px; position:relative;">
         <input type="hidden" id="edit-fatura-id">
 
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
-            <h3 style="color:var(--primary); margin:0;" id="modal-titulo"><svg class="ic ic-t"><use href="#i-plus"/></svg>Novo Lançamento</h3>
-            <button onclick="fecharModalLancamento()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;"><svg class="ic"><use href="#i-x"/></svg></button>
+        <div class="pf-topo" style="margin-bottom:10px;">
+            <button onclick="fecharModalLancamento()" class="pf-x" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button>
+            <h3 class="pf-tit" id="modal-titulo" style="margin:0">Novo lançamento</h3><span></span>
         </div>
 
-        <div style="background:var(--w-06); padding:18px; border-radius:12px; border:1px solid var(--border); display:flex; flex-direction:column; gap:12px;">
+        <div class="lanc-corpo" style="display:flex; flex-direction:column; gap:12px;">
 
             <!-- Linha 1: Destino + Cartão -->
             <div style="display:flex; gap:10px;">
@@ -391,8 +391,8 @@
             <!-- Dívida fixa paga pelo cartão (só aparece quando o destino é cartão) -->
             <label id="div-fixo-cartao" style="display:flex; gap:10px; align-items:flex-start; cursor:pointer; background:color-mix(in srgb, var(--accent) 8%, transparent); border:1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius:10px; padding:10px 12px;">
                 <input type="checkbox" id="novo-lanc-fixo" style="width:18px;height:18px;margin-top:2px;flex:none;">
-                <span style="font-size:12px; line-height:1.4;"><strong><svg class="ic ic-t"><use href="#i-fixos"/></svg>É uma dívida fixa</strong> (academia, internet, telefone…)<br>
-                <span style="color:var(--text-muted);">Aparece também na aba Gastos Fixos, mas <u>não é somada duas vezes</u>: continua contando só na fatura do cartão.</span></span>
+                <span style="font-size:12px; line-height:1.4;"><strong>É uma dívida fixa</strong> (academia, internet, telefone…)<br>
+                <span style="color:var(--text-muted);">Aparece em Gastos Fixos, mas não é somada duas vezes.</span></span>
             </label>
 
             <!-- Linha 5: Dono da dívida -->
@@ -447,7 +447,7 @@
                 </div>
             </div>
 
-            <button class="btn-blue" onclick="processarNovoLancamento()" id="btn-salvar-lancamento" style="margin-top:4px;">Salvar Lançamento</button>
+            <button class="btn-blue" onclick="processarNovoLancamento()" id="btn-salvar-lancamento" style="margin-top:4px;">Salvar lançamento</button>
         </div>
     </div>
 </div>
