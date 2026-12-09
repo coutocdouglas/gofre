@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Gofre · Tipografia</title>
+
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@font-face{font-family:RG;font-weight:400;src:url(../fontes-pessoais/RG-StandardBook.ttf)}@font-face{font-family:RG;font-weight:500;src:url(../fontes-pessoais/RG-StandardMedium.ttf)}@font-face{font-family:RG;font-weight:600;src:url(../fontes-pessoais/RG-StandardSemibold.ttf)}
+@font-face{font-family:ZT;font-weight:500;src:url(../../../static/fonts/zt-nature-var.woff2)}@font-face{font-family:SK;font-weight:400;src:url(../fontes-pessoais/Sk-Modernist-Regular.otf)}
+.app{--fg:#F3F0EB;--mu:#C9C3BB;--ln:rgba(255,255,255,.14);--gbg:linear-gradient(150deg,rgba(255,255,255,.14),rgba(255,255,255,.05));--gbd:rgba(255,255,255,.16);--gsh:0 20px 44px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.10);--gs:rgba(255,255,255,.15);--hero:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.07));--herofg:#F7F4EF;--heromu:#BDB7AF;--ok:#9CC5B3;--warn:#D3B590;--bad:#E39AA8;--track:rgba(255,255,255,.16);--fill:#F3F0EB;--bt:#12100E;--ac:#E39AA8;position:relative;width:1440px;height:900px;overflow:hidden;background:#333 url(../bg/d_petalas.jpg) center/cover;color:var(--fg);font:400 13px/1.4 RG,'Helvetica Neue',Arial,sans-serif}
+.app *{box-sizing:border-box}.app h1,.app h2,.app p{margin:0;font-weight:inherit}
+.shell{position:absolute;inset:20px;display:grid;grid-template-columns:224px minmax(0,1fr);gap:20px}
+.main{display:grid;grid-template-rows:64px minmax(0,1fr);gap:20px;min-width:0;min-height:0}
+.content{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px;min-height:0}
+.g{background:var(--gbg);border:1px solid var(--gbd);border-radius:20px;box-shadow:var(--gsh);-webkit-backdrop-filter:blur(24px) saturate(1.25);backdrop-filter:blur(24px) saturate(1.25);padding:20px;min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.hero{background:var(--hero);color:var(--herofg)}.hero .mu,.hero .mono{color:var(--heromu)}
+.mu{color:var(--mu)}.mono{font:500 10.5px/1 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.serif{font-family:Newsreader,Georgia,serif;font-weight:400;letter-spacing:-.015em}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;font-size:14px}.ph a{color:var(--mu);font-weight:500;font-size:12px;text-decoration:none}
+.nav{display:flex;align-items:center;gap:12px;height:42px;padding:0 12px;border-radius:12px;color:var(--mu);text-decoration:none;font-weight:500}.nav.on{background:var(--gs);color:var(--fg);box-shadow:inset 0 0 0 1px var(--gbd),inset 3px 0 0 var(--ac)}
+.btn,.btn2,.ib,.chip,.pill{font:500 13px RG,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer;color:var(--fg)}
+.btn{height:40px;padding:0 18px;border-radius:12px;background:#F3F0EB;color:#12100E;border:0;font-weight:600}.btn2{height:40px;padding:0 16px;border-radius:12px;background:transparent;border:1px solid var(--ln)}
+.ib{width:40px;height:40px;border-radius:12px;background:var(--gs);border:1px solid var(--gbd)}.chip{height:28px;padding:0 12px;border-radius:99px;background:var(--gs);border:1px solid var(--ln);font-size:12px}.chip.on{background:var(--fg);color:#12100E;border-color:var(--fg)}
+.pill{height:36px;padding:0 14px;border-radius:99px;background:var(--gs);border:1px solid var(--gbd);font-weight:600;font-size:13px}.dot{width:7px;height:7px;border-radius:50%;background:var(--fg);display:inline-block}
+.fld{width:100%;height:42px;border-radius:12px;background:var(--gs);border:1px solid var(--ln);padding:0 12px;font:400 13px RG,sans-serif;color:var(--fg)}.fld::placeholder{color:var(--mu)}
+.lbl{display:flex;flex-direction:column;gap:6px}.g>.lbl{flex:none!important}
+.bar{height:5px;border-radius:3px;background:var(--track);overflow:hidden}.bar i{display:block;height:100%;background:var(--fill)}
+.tile{background:var(--gs);border:1px solid var(--ln);border-radius:14px;padding:14px 16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.sep{border-top:1px solid var(--ln)}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}.t thead th{text-align:left;font:500 10.5px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);padding:0 8px 10px 0;border-bottom:1px solid var(--ln)}
+.t td,.t th[scope=row]{padding:0 8px 0 0;height:44px;border-bottom:1px solid var(--ln);font-size:13px;font-weight:400;text-align:left}.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.n{font-weight:500;letter-spacing:-.022em}.n2{font-weight:600;font-size:13px;white-space:nowrap}
+.sc>p{padding-bottom:22px!important}.sc{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:8px;margin-right:-8px;scrollbar-width:thin;scrollbar-color:var(--ln) transparent;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+.ri{display:flex;align-items:center;gap:10px;height:40px;cursor:pointer}.it{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--gs);border:1px solid var(--gbd);flex:none}
+.ck{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;border:1.6px solid var(--mu);margin:0;flex:none;display:grid;place-content:center;cursor:pointer;background:transparent}.ck:checked{background:var(--ok);border-color:var(--ok)}.ck:checked::after{content:"";width:5px;height:10px;border:solid var(--bt);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+input[type=checkbox],input[type=radio]{accent-color:var(--fg)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+a.btn,a.btn2,a.pill,a.chip{text-decoration:none}
+</style>
+</helmet>
+<div class="app"><div style="position:absolute;inset:20px;display:flex;flex-direction:column;gap:20px"><header class="g" style="flex-direction:row;align-items:center;justify-content:space-between;padding:0 24px;height:64px;flex:none;border-radius:18px"><span class="serif" style="font-size:28px;line-height:1">Gofre · tipografia</span><span class="mu">Só as fontes da sua pasta com ç, ã, é, R$ e % completos entraram na comparação</span></header><div style="display:flex;gap:20px;flex:1;min-height:0"><section class="g" style="flex:1;gap:18px;padding:26px"><div class="row"><span class="mono">A · Recomendada</span><span class="chip">Random Grotesque</span></div><div style="font-family:Newsreader,Georgia,serif;font-weight:400;letter-spacing:-.015em;font-size:62px;line-height:1.02">R$ 2.090,10</div><div style="font-family:RG,sans-serif;font-weight:500;font-size:26px;line-height:1.15">Orçamento de dezembro</div><div style="font-family:RG,sans-serif;font-size:14px;line-height:1.55">Disponível para gastar, já pago e a pagar. Cartão de crédito, ações e relatórios: 0123456789 · 95% do limite.</div><div class="mono" style="font-size:11px">Rótulos · Contas a pagar · Vence em 15/12</div><div class="sep" style="padding-top:14px;display:flex;gap:10px;flex-wrap:wrap"><span class="mu" style="font-size:12px">Números e títulos em Newsreader (Google Fonts), interface em Random Grotesque (sua pasta), rótulos em JetBrains Mono.</span></div></section><section class="g" style="flex:1;gap:18px;padding:26px"><div class="row"><span class="mono">B · Identidade atual</span><span class="chip">ZT Nature</span></div><div style="font-family:ZT,sans-serif;font-weight:500;font-size:62px;line-height:1.02">R$ 2.090,10</div><div style="font-family:ZT,sans-serif;font-weight:500;font-size:26px;line-height:1.15">Orçamento de dezembro</div><div style="font-family:ZT,sans-serif;font-size:14px;line-height:1.55">Disponível para gastar, já pago e a pagar. Cartão de crédito, ações e relatórios: 0123456789 · 95% do limite.</div><div class="mono" style="font-size:11px">Rótulos · Contas a pagar · Vence em 15/12</div><div class="sep" style="padding-top:14px;display:flex;gap:10px;flex-wrap:wrap"><span class="mu" style="font-size:12px">Tudo em ZT Nature, como o Gofre usa hoje. Mais geométrica e uniforme.</span></div></section><section class="g" style="flex:1;gap:18px;padding:26px"><div class="row"><span class="mono">C · Mais neutra</span><span class="chip">Sk-Modernist</span></div><div style="font-family:Newsreader,Georgia,serif;font-weight:400;letter-spacing:-.015em;font-size:62px;line-height:1.02">R$ 2.090,10</div><div style="font-family:SK,sans-serif;font-weight:400;font-size:26px;line-height:1.15">Orçamento de dezembro</div><div style="font-family:SK,sans-serif;font-size:14px;line-height:1.55">Disponível para gastar, já pago e a pagar. Cartão de crédito, ações e relatórios: 0123456789 · 95% do limite.</div><div class="mono" style="font-size:11px">Rótulos · Contas a pagar · Vence em 15/12</div><div class="sep" style="padding-top:14px;display:flex;gap:10px;flex-wrap:wrap"><span class="mu" style="font-size:12px">Sk-Modernist na interface com Newsreader nos números. Só existe um peso na sua pasta.</span></div></section></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

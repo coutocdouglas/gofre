@@ -137,7 +137,7 @@ A decidir:
 Complexidade média-alta. Opus 5.5 para a base (cores, vidro, fontes, tema claro/escuro e escala), Sonnet 5.5 para migrar as telas uma a uma. Não muda cálculos nem banco de dados. Pode ser feita a qualquer momento; sugestão: antes da 3C, para as janelas do Windows já nascerem no visual novo.
 
 Desenho aprovado em 2026-12-09 (telas nos temas claro e escuro, paleta, tipografia e aparência): https://claude.ai/artifact/JqqmMZWnGVzpsMxYgL7x6A
-Especificação resumida: `docs/redesign.md`.
+Especificação resumida: `docs/redesign.md`. Desenho completo (HTML das telas, prints e fundos): `docs/design/LEIAME.md`.
 
 **Regras que não mudam**
 - A barra lateral direita de resumo do mês continua no Dashboard, com lista de itens marcáveis como pagos (contas fixas, cartões, outros do mês, dívidas de outros) e rolagem própria. Inegociável.

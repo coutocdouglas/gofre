@@ -22,3 +22,6 @@ node_modules/
 build/
 dist/
 instalador/
+
+# Fontes pessoais (uso pessoal, nunca no repositório)
+docs/design/fontes-pessoais/

@@ -8,7 +8,7 @@ Repositório público: `coutocdouglas/gofre`. Versão atual: ver `APP_VERSAO` em
 - No início de cada tarefa, diga a **complexidade** (baixa, média, alta) e **qual modelo é melhor** (Sonnet 5.5 para tarefas simples/médias, Opus 5.5 para as complexas).
 - Ele quer receber o resultado pronto; faça o trabalho em vez de pedir que ele execute passos.
 - O plano de evolução está em `docs/plano-de-atualizacao.md`. Marque os itens feitos (`[x]`) ao concluir.
-- O desenho do novo visual está em `docs/redesign.md`.
+- O desenho do novo visual está em `docs/redesign.md`; as telas exatas (HTML, prints, fundos) em `docs/design/LEIAME.md`.
 
 ## Stack
 - Backend: Python 3.12 + Flask + SQLite (`app.py`, ~1600 linhas; blueprints em `importacao/`, `assistente_ia/`, `telegram_bot/`).
