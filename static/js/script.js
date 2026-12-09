@@ -401,11 +401,11 @@ function abrirPainel(idPainel) {
     painelAberto = idPainel; 
     
     document.querySelectorAll('.btn-action').forEach(b => b.classList.remove('active'));
-    const btnTopo = document.getElementById('btnToggle' + idPainel.charAt(0).toUpperCase() + idPainel.slice(1));
+    const btnTopo = document.getElementById('btnToggle' + (idPainel === 'aparencia' ? 'Configs' : idPainel.charAt(0).toUpperCase() + idPainel.slice(1)));
     if (btnTopo) btnTopo.classList.add('active');
     
     // Paineis puramente na área principal (sem sidebar)
-    const paineisPrincipais = ['faturas', 'dashboard', 'relatorios']; // orcamento, fixos e pontuais abrem sidebar
+    const paineisPrincipais = ['faturas', 'dashboard', 'relatorios', 'configs', 'aparencia']; // orcamento, fixos e pontuais abrem sidebar
     // Gastos Fixos e Pontuais abrem sidebar (formulário) + área principal (lista)
     if (idPainel === 'fixos' || idPainel === 'pontuais' || idPainel === 'orcamento' || idPainel === 'entradas') {
         sidebar.classList.add('active');
@@ -421,7 +421,10 @@ function abrirPainel(idPainel) {
     const vFix  = document.getElementById('view-fixos');     if (vFix)  vFix.classList.toggle('hidden', idPainel !== 'fixos');
     const areaFixos = document.getElementById('area-exibicao-fixos');
     if (areaFixos) areaFixos.classList.toggle('hidden', idPainel !== 'fixos');
-    const vCfg  = document.getElementById('view-configs');   if (vCfg)  vCfg.classList.toggle('hidden', idPainel !== 'configs');
+    const vCfg  = document.getElementById('view-configs');   if (vCfg)  vCfg.classList.add('hidden');
+    const areaCfg = document.getElementById('area-exibicao-configs'); if (areaCfg) areaCfg.classList.toggle('hidden', idPainel !== 'configs');
+    const areaApa = document.getElementById('area-exibicao-aparencia'); if (areaApa) areaApa.classList.toggle('hidden', idPainel !== 'aparencia');
+    if (idPainel === 'configs' && window.Configs) Configs.renderizar(areaCfg);
     
     const vcc = document.getElementById('view-config-cartoes');   if (vcc) vcc.classList.add('hidden');
     const vce = document.getElementById('view-config-extrato');   if (vce) vce.classList.add('hidden');
@@ -472,6 +475,7 @@ function fecharPainel() {
     if (areaDashFech) areaDashFech.classList.add('hidden');
     const areaRelFech = document.getElementById('area-exibicao-relatorios');
     if (areaRelFech) areaRelFech.classList.add('hidden');
+    ['configs', 'aparencia'].forEach(function(n) { const el = document.getElementById('area-exibicao-' + n); if (el) el.classList.add('hidden'); });
 }
 
 
@@ -1299,7 +1303,7 @@ function voltarParaConfigs() {
     if (vExt) vExt.classList.add('hidden');
     const vDiag = document.getElementById('view-config-diagnostico');
     if (vDiag) vDiag.classList.add('hidden');
-    if (vCfg) vCfg.classList.remove('hidden');
+    Configs.voltar();
 }
 
 function extInicializar() {
@@ -1722,11 +1726,11 @@ function limparLogErros() {
 
 // ==== MÓDULO CONFIGURAÇÕES ====
 function abrirConfigGastosFixos() { document.getElementById('view-configs').classList.add('hidden'); document.getElementById('view-config-gastos-fixos').classList.remove('hidden'); renderizarListaRegrasGastosFixos(); }
-function voltarParaConfigsGastosFixos() { document.getElementById('view-config-gastos-fixos').classList.add('hidden'); document.getElementById('view-configs').classList.remove('hidden'); }
+function voltarParaConfigsGastosFixos() { document.getElementById('view-config-gastos-fixos').classList.add('hidden'); Configs.voltar(); }
 function abrirConfigEntradas() { /* removido — gerenciamento agora na aba Entradas */ }
-function voltarParaConfigsEntradas() { const v = document.getElementById("view-configs"); if (v) v.classList.remove("hidden"); }
+function voltarParaConfigsEntradas() { Configs.voltar(); }
 function abrirConfigCartoes() { document.getElementById('view-configs').classList.add('hidden'); document.getElementById('view-config-cartoes').classList.remove('hidden'); renderizarListaCartoes(); }
-function voltarParaConfigsCartoes() { document.getElementById('view-config-cartoes').classList.add('hidden'); document.getElementById('view-configs').classList.remove('hidden'); fecharEdicaoCartao(); }
+function voltarParaConfigsCartoes() { document.getElementById('view-config-cartoes').classList.add('hidden'); Configs.voltar(); fecharEdicaoCartao(); }
 
 
 // ==== LÓGICA DE GASTOS PONTUAIS E REGRAS DE GASTOS FIXOS ====
@@ -2460,9 +2464,9 @@ function deletarCartaoEmEdicao() {
     }
 }
 function abrirConfigPessoas() { document.getElementById('view-configs').classList.add('hidden'); document.getElementById('view-config-pessoas').classList.remove('hidden'); renderizarListaPessoas(); }
-function voltarParaConfigsPessoas() { document.getElementById('view-config-pessoas').classList.add('hidden'); document.getElementById('view-configs').classList.remove('hidden'); fecharEdicaoPessoa(); }
+function voltarParaConfigsPessoas() { document.getElementById('view-config-pessoas').classList.add('hidden'); Configs.voltar(); fecharEdicaoPessoa(); }
 function abrirConfigCategorias() { document.getElementById('view-configs').classList.add('hidden'); document.getElementById('view-config-categorias').classList.remove('hidden'); renderizarListaCategorias(); }
-function voltarParaConfigsCategorias() { document.getElementById('view-config-categorias').classList.add('hidden'); document.getElementById('view-configs').classList.remove('hidden'); fecharEdicaoCategoria(); }
+function voltarParaConfigsCategorias() { document.getElementById('view-config-categorias').classList.add('hidden'); Configs.voltar(); fecharEdicaoCategoria(); }
 
 // ==== LÓGICA DE PESSOAS ====
 function salvarPessoaPrincipal() {

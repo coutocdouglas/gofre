@@ -95,7 +95,7 @@ const Telegram = (() => {
     function voltar() {
         clearInterval(timer);
         document.getElementById('view-config-telegram').classList.add('hidden');
-        document.getElementById('view-configs').classList.remove('hidden');
+        Configs.voltar();
     }
     return { abrir, voltar, salvar, testar, limpar };
 })();

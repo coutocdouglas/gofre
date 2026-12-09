@@ -274,6 +274,17 @@ def get_versao():
     return jsonify({"versao": str(_versao_dados["n"])})
 
 
+@app.route("/api/backup/estado", methods=["GET"])
+def get_estado_backup():
+    """Só leitura: idade do último backup e se há pasta externa configurada (tela Configs)."""
+    idade = _idade_ultimo_backup()
+    return jsonify({
+        "idade_segundos": None if idade is None else int(idade),
+        "externo": bool(pasta_backup_externa()),
+        "externo_ok": ESTADO_BACKUP_EXTERNO.get("ok"),
+    })
+
+
 @app.before_request
 def antes_de_cada_requisicao():
     if request.method == "POST" and request.path.startswith("/api/"):

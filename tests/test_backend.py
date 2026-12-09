@@ -356,3 +356,10 @@ def test_atualizacao_automatica_so_aceita_instalador_do_repositorio(client, appm
     assert client.post("/api/atualizar_agora").status_code == 400      # fora do programa instalado não instala nada
     assert client.get("/api/atualizar_estado").get_json()["fase"] == "parado"
     appmod.REPO_GITHUB = ""
+
+
+def test_estado_do_backup_e_somente_leitura(client):
+    r = client.get("/api/backup/estado")
+    assert r.status_code == 200
+    d = r.get_json()
+    assert set(d) == {"idade_segundos", "externo", "externo_ok"}

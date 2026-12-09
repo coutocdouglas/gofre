@@ -189,7 +189,7 @@ Especificação resumida: `docs/redesign.md`.
 - [x] Cartão (cartões em abas, fatura em destaque, compras com ações por linha, próximas faturas e "Para classificar" com sugestões)
 - [x] Pontuais
 - [x] Fixos
-- [ ] Configs (incluindo a Aparência em página inteira, como no desenho)
+- [x] Configs (incluindo a Aparência em página inteira, como no desenho)
 - [ ] Modal de Novo lançamento
 - [ ] Limpar do `style.css` as combinações de cores antigas (Concreto, Grafite etc.), que não são mais usadas
 
