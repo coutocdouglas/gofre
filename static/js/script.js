@@ -4516,13 +4516,7 @@ function renderizarApp() {
     }).join('');
     
     const areaEntradas = document.getElementById('area-exibicao-entradas');
-    if (areaEntradas) areaEntradas.innerHTML = `
-        <div style="border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 15px; max-width: 400px;">
-            <h4 style="color:var(--success); font-size: 13px; font-weight:700;"><svg class="ic ic-t"><use href="#i-entrada"/></svg>Recebimentos do Mês</h4>
-            <div style="font-size: 28px; font-weight: bold; margin-top: 5px;">${formatarMoeda(totalEntradas)}</div>
-        </div>
-        ${transacoesMes.length > 0 ? listaHtml : '<p style="color:grey; font-size:12px;">Nenhuma entrada.</p>'}
-    `;
+    if (areaEntradas) Telas.entradas(areaEntradas, mesAnoAtual);
 
     // --- ABA DE FATURAS ---
     const areaFaturas = document.getElementById('area-exibicao-faturas');

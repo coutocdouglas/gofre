@@ -108,57 +108,20 @@
             </div>
         </div>
 
-        <div id="view-entradas" class="hidden">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
-                <h3 style="color:var(--primary);margin:0;font-size:16px;"><svg class="ic ic-t"><use href="#i-entrada"/></svg>Nova Entrada</h3>
-                <button onclick="fecharPainel()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;"><svg class="ic"><use href="#i-x"/></svg></button>
-            </div>
-
-            <!-- AVULSA -->
-            <div style="background:var(--w-04);padding:16px;border-radius:12px;border:1px solid var(--w-09);margin-bottom:14px;">
-                <div style="font-size:10px;font-weight:700;color:var(--success);letter-spacing:0.7px;margin-bottom:12px;"><svg class="ic ic-t"><use href="#i-pontual"/></svg>Entrada Pontual (este mês)</div>
-                <div class="form-group" style="margin-bottom:10px;">
-                    <label>DESCRIÇÃO</label>
-                    <input type="text" id="ent-av-desc" class="form-control" placeholder="Ex: Freelance, Venda...">
-                </div>
-                <div style="display:flex;gap:10px;">
-                    <div class="form-group" style="flex:2;margin-bottom:10px;">
-                        <label>VALOR R$</label>
-                        <input type="number" id="ent-av-valor" class="form-control" placeholder="0.00">
-                    </div>
-                    <div class="form-group" style="flex:1;margin-bottom:10px;">
-                        <label>DATA</label>
-                        <input type="date" id="ent-av-data" class="form-control">
-                    </div>
-                </div>
-                <button class="btn-blue" onclick="salvarEntradaAvulsa()" style="background:linear-gradient(135deg,color-mix(in srgb, var(--success) 85%, transparent),rgba(32,170,65,0.85));border-color:color-mix(in srgb, var(--success) 40%, transparent);">Registrar Entrada</button>
-            </div>
-
-            <!-- RECORRENTE -->
-            <div style="background:var(--w-04);padding:16px;border-radius:12px;border:1px solid var(--w-09);">
-                <div style="font-size:10px;font-weight:700;color:var(--info);letter-spacing:0.7px;margin-bottom:12px;"><svg class="ic ic-t"><use href="#i-fixos"/></svg>Entrada Recorrente (todo mês)</div>
-                <div class="form-group" style="margin-bottom:10px;">
-                    <label>DESCRIÇÃO</label>
-                    <input type="text" id="ent-rec-desc" class="form-control" placeholder="Ex: Salário, Aluguel recebido...">
-                </div>
-                <div style="display:flex;gap:10px;">
-                    <div class="form-group" style="flex:2;margin-bottom:10px;">
-                        <label>VALOR R$</label>
-                        <input type="number" id="ent-rec-valor" class="form-control" placeholder="0.00">
-                    </div>
-                    <div class="form-group" style="flex:1;margin-bottom:10px;">
-                        <label>DIA</label>
-                        <input type="number" id="ent-rec-dia" class="form-control" placeholder="05" min="1" max="31">
-                    </div>
-                </div>
-                <button class="btn-blue" onclick="salvarEntradaRecorrente()">Criar Regra Recorrente</button>
-            </div>
-
-            <!-- Lista de regras vigentes -->
-            <div style="margin-top:14px;border-top:1px solid rgba(255,255,255,0.07);padding-top:14px;">
-                <div style="font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:0.7px;margin-bottom:10px;">Regras Vigentes</div>
-                <div id="ent-lista-regras" style="display:flex;flex-direction:column;gap:8px;"></div>
-            </div>
+        <div id="view-entradas" class="hidden painel-form">
+            <div class="pf-topo"><button onclick="fecharPainel()" class="pf-x" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button><span class="pf-tit">Nova entrada</span><span></span></div>
+            <div class="mono" style="margin-top:4px">Pontual · este mês</div>
+            <label class="lbl"><span class="mono">Descrição</span><input type="text" id="ent-av-desc" class="fld" placeholder="Ex.: Freelance, venda…"></label>
+            <div class="pf-duas"><label class="lbl" style="flex:2"><span class="mono">Valor R$</span><input type="number" id="ent-av-valor" class="fld" placeholder="0,00"></label>
+                <label class="lbl" style="flex:1.3"><span class="mono">Data</span><input type="date" id="ent-av-data" class="fld"></label></div>
+            <button class="pf-btn" onclick="salvarEntradaAvulsa()">Registrar entrada</button>
+            <div class="sep" style="margin:6px 0 2px"></div>
+            <div class="mono">Recorrente · todo mês</div>
+            <label class="lbl"><span class="mono">Descrição</span><input type="text" id="ent-rec-desc" class="fld" placeholder="Ex.: Salário, aluguel recebido…"></label>
+            <div class="pf-duas"><label class="lbl" style="flex:2"><span class="mono">Valor R$</span><input type="number" id="ent-rec-valor" class="fld" placeholder="0,00"></label>
+                <label class="lbl" style="flex:1"><span class="mono">Dia</span><input type="number" id="ent-rec-dia" class="fld" placeholder="05" min="1" max="31"></label></div>
+            <button class="pf-btn2" onclick="salvarEntradaRecorrente()">Criar regra recorrente</button>
+            <div id="ent-lista-regras" hidden></div>
         </div>
 
         <div id="view-orcamento" class="hidden painel-form">
@@ -579,6 +542,7 @@
     <script src="{{ url_for('static', filename='js/relatorios.js') }}"></script>
     <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
     <script src="{{ url_for('static', filename='js/orcamento.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/telas.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ia.js') }}"></script>
     <script src="{{ url_for('static', filename='js/telegram.js') }}"></script>
     <script src="{{ url_for('static', filename='js/importacao.js') }}"></script>

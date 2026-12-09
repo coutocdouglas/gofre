@@ -185,7 +185,7 @@ Especificação resumida: `docs/redesign.md`.
 - [x] Dashboard (fiel ao desenho: hero com barra de dias, gasto acumulado, orçamento, pontos de atenção, assistente e resumo do mês; falta só o botão de microfone do assistente e os ícones por tipo de conta)
 - [x] Relatórios (visão geral do desenho; Comparar meses, Fechar mês e Análise com IA continuam como links)
 - [x] Orçamento (organizador do mês com sugestões da média de 3 meses, orçamento deste mês e painel "Definir valores"; a "Meta de poupança" fica para a 4D)
-- [ ] Entradas
+- [x] Entradas (cartão de total, tabela de lançamentos com valor editável, regras recorrentes e painel "Nova entrada")
 - [ ] Cartão
 - [ ] Pontuais
 - [ ] Fixos
