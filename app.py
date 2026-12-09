@@ -983,7 +983,7 @@ APP_VERSAO = "2.7.0"
 PALETAS_CLARAS = ("claro", "areia", "mar", "menta")      # só para ler o arquivo das versões antigas
 APARENCIA_PADRAO = {"modo": "auto", "fundo": "nevoa", "status": "sobria", "densidade": "normal", "vidro": "on"}
 APARENCIA_VALORES = {"modo": ("claro", "escuro", "auto"),
-                     "fundo": ("nevoa", "pedra", "grafite", "linho"),
+                     "fundo": ("nevoa", "montanha", "ondas", "petalas"),
                      "status": ("sobria", "mineral", "terrosa", "classica", "custom"),
                      "densidade": ("compacta", "normal", "confortavel"),
                      "vidro": ("on", "off")}
@@ -1157,7 +1157,7 @@ def api_aparencia():
 FONTES_EXT = {".woff2": "woff2", ".woff": "woff", ".ttf": "truetype", ".otf": "opentype"}
 FONTES_PESOS = (("extralight", 200), ("semibold", 600), ("demibold", 600), ("extrabold", 800), ("light", 300),
                 ("medium", 500), ("bold", 700), ("black", 900), ("thin", 100), ("regular", 400), ("book", 400))
-FONTES_FAMILIAS = {"randomgrotesque": "Random Grotesque", "skmodernist": "Sk-Modernist"}
+FONTES_FAMILIAS = {"randomgrotesque": "RG", "rgstandard": "RG", "rg": "RG", "skmodernist": "Sk-Modernist"}
 
 
 def pasta_fontes():

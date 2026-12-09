@@ -185,12 +185,12 @@ PADRAO_VISUAL = {"modo": "auto", "fundo": "nevoa", "status": "sobria", "densidad
 
 def test_aparencia_salva_e_valida(client, appmod):
     assert client.get("/api/aparencia").get_json() == PADRAO_VISUAL
-    r = client.post("/api/aparencia", json={"modo": "claro", "fundo": "linho", "densidade": "compacta", "vidro": "off"})
-    assert r.get_json() == dict(PADRAO_VISUAL, modo="claro", fundo="linho", densidade="compacta", vidro="off")
+    r = client.post("/api/aparencia", json={"modo": "claro", "fundo": "ondas", "densidade": "compacta", "vidro": "off"})
+    assert r.get_json() == dict(PADRAO_VISUAL, modo="claro", fundo="ondas", densidade="compacta", vidro="off")
     r = client.post("/api/aparencia", json={"modo": "neon", "fundo": "praia", "status": "mineral"})      # inválido é ignorado
-    assert r.get_json() == dict(PADRAO_VISUAL, modo="claro", fundo="linho", densidade="compacta", vidro="off", status="mineral")
+    assert r.get_json() == dict(PADRAO_VISUAL, modo="claro", fundo="ondas", densidade="compacta", vidro="off", status="mineral")
     html = client.get("/").get_data(as_text=True)
-    assert 'data-theme="light"' in html and 'data-modo="claro"' in html and 'data-fundo="linho"' in html
+    assert 'data-theme="light"' in html and 'data-modo="claro"' in html and 'data-fundo="ondas"' in html
     assert 'data-status="mineral"' in html and 'data-vidro="off"' in html
 
 
@@ -241,7 +241,7 @@ def test_aparencia_arquivo_estragado_usa_padrao(client, appmod):
 
 
 def test_aparencia_gravada_nao_e_migrada_de_novo(client, appmod):
-    client.post("/api/aparencia", json={"modo": "auto", "fundo": "pedra"})
+    client.post("/api/aparencia", json={"modo": "auto", "fundo": "montanha"})
     assert client.get("/api/aparencia").get_json()["modo"] == "auto"           # "auto" não vira "escuro"
 
 
@@ -251,12 +251,13 @@ def test_fontes_pessoais_vem_da_pasta_do_computador(client, appmod):
     assert 'fontes-pessoais.css' not in client.get("/").get_data(as_text=True)
     pasta = appmod.pasta_fontes()
     os.makedirs(pasta, exist_ok=True)
-    for nome in ("RandomGrotesque-Regular.woff2", "Random_Grotesque-SemiBold.otf", "Outra-Fonte.woff2", "leiame.txt"):
+    for nome in ("RandomGrotesque-Regular.woff2", "Random_Grotesque-SemiBold.otf", "RG-StandardMedium.ttf", "Outra-Fonte.woff2", "leiame.txt"):
         with open(os.path.join(pasta, nome), "wb") as f:
             f.write(b"fonte")
     css = client.get("/fontes-pessoais.css").get_data(as_text=True)
-    assert 'font-family: "Random Grotesque"; font-weight: 400' in css and 'RandomGrotesque-Regular.woff2' in css
+    assert 'font-family: "RG"; font-weight: 400' in css and 'RandomGrotesque-Regular.woff2' in css
     assert 'font-weight: 600' in css and 'format("opentype")' in css
+    assert 'font-weight: 500' in css and 'RG-StandardMedium.ttf' in css
     assert "Outra-Fonte" not in css and "leiame" not in css
     assert 'fontes-pessoais.css' in client.get("/").get_data(as_text=True)
     assert client.get("/fontes-pessoais/RandomGrotesque-Regular.woff2").data == b"fonte"

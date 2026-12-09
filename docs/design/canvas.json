@@ -1,0 +1,313 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-09T17:30:00Z"
+ },
+ "title": "Gofre: redesign das telas",
+ "launch": {
+  "view": "canvas",
+  "page": "claro"
+ },
+ "pages": [
+  {
+   "id": "claro",
+   "name": "Claro"
+  },
+  {
+   "id": "escuro",
+   "name": "Escuro"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Dashboard",
+   "page": "claro",
+   "is_interactive": true
+  },
+  "Relatorios.dc.html": {
+   "x": 1580,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Relatórios",
+   "page": "claro",
+   "is_interactive": true
+  },
+  "Orcamento.dc.html": {
+   "x": 3160,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Orçamento e organizador",
+   "page": "claro",
+   "is_interactive": true
+  },
+  "Entradas.dc.html": {
+   "x": 0,
+   "y": 1040,
+   "w": 1440,
+   "h": 900,
+   "title": "Entradas",
+   "page": "claro",
+   "is_interactive": true
+  },
+  "Cartao.dc.html": {
+   "x": 1580,
+   "y": 1040,
+   "w": 1440,
+   "h": 900,
+   "title": "Cartão de Crédito",
+   "page": "claro",
+   "is_interactive": true
+  },
+  "Pontuais.dc.html": {
+   "x": 3160,
+   "y": 1040,
+   "w": 1440,
+   "h": 900,
+   "title": "Gastos Pontuais",
+   "page": "claro",
+   "is_interactive": true
+  },
+  "Fixos.dc.html": {
+   "x": 0,
+   "y": 2080,
+   "w": 1440,
+   "h": 900,
+   "title": "Gastos Fixos",
+   "page": "claro",
+   "is_interactive": true
+  },
+  "Configs.dc.html": {
+   "x": 1580,
+   "y": 2080,
+   "w": 1440,
+   "h": 900,
+   "title": "Configurações e aparência",
+   "page": "claro",
+   "is_interactive": true
+  },
+  "Aparencia.dc.html": {
+   "x": 3160,
+   "y": 2080,
+   "w": 1440,
+   "h": 900,
+   "title": "Aparência: cores personalizáveis",
+   "page": "claro",
+   "is_interactive": true
+  },
+  "Lancamento.dc.html": {
+   "x": 0,
+   "y": 3120,
+   "w": 1440,
+   "h": 900,
+   "title": "Novo lançamento",
+   "page": "claro"
+  },
+  "Janelas.dc.html": {
+   "x": 1580,
+   "y": 3120,
+   "w": 1440,
+   "h": 900,
+   "title": "Janelas do Windows (pendências e resumo)",
+   "page": "claro"
+  },
+  "Tipografia.dc.html": {
+   "x": 3160,
+   "y": 3120,
+   "w": 1440,
+   "h": 900,
+   "title": "Tipografia: 3 combinações",
+   "page": "claro"
+  },
+  "Paleta.dc.html": {
+   "x": 0,
+   "y": 4160,
+   "w": 1440,
+   "h": 900,
+   "title": "Paleta de cores",
+   "page": "claro"
+  },
+  "DMain.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Dashboard",
+   "page": "escuro",
+   "is_interactive": true
+  },
+  "DRelatorios.dc.html": {
+   "x": 1580,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Relatórios",
+   "page": "escuro",
+   "is_interactive": true
+  },
+  "DOrcamento.dc.html": {
+   "x": 3160,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Orçamento e organizador",
+   "page": "escuro",
+   "is_interactive": true
+  },
+  "DEntradas.dc.html": {
+   "x": 0,
+   "y": 1040,
+   "w": 1440,
+   "h": 900,
+   "title": "Entradas",
+   "page": "escuro",
+   "is_interactive": true
+  },
+  "DCartao.dc.html": {
+   "x": 1580,
+   "y": 1040,
+   "w": 1440,
+   "h": 900,
+   "title": "Cartão de Crédito",
+   "page": "escuro",
+   "is_interactive": true
+  },
+  "DPontuais.dc.html": {
+   "x": 3160,
+   "y": 1040,
+   "w": 1440,
+   "h": 900,
+   "title": "Gastos Pontuais",
+   "page": "escuro",
+   "is_interactive": true
+  },
+  "DFixos.dc.html": {
+   "x": 0,
+   "y": 2080,
+   "w": 1440,
+   "h": 900,
+   "title": "Gastos Fixos",
+   "page": "escuro",
+   "is_interactive": true
+  },
+  "DConfigs.dc.html": {
+   "x": 1580,
+   "y": 2080,
+   "w": 1440,
+   "h": 900,
+   "title": "Configurações e aparência",
+   "page": "escuro",
+   "is_interactive": true
+  },
+  "DAparencia.dc.html": {
+   "x": 3160,
+   "y": 2080,
+   "w": 1440,
+   "h": 900,
+   "title": "Aparência: cores personalizáveis",
+   "page": "escuro",
+   "is_interactive": true
+  },
+  "DLancamento.dc.html": {
+   "x": 0,
+   "y": 3120,
+   "w": 1440,
+   "h": 900,
+   "title": "Novo lançamento",
+   "page": "escuro"
+  },
+  "DJanelas.dc.html": {
+   "x": 1580,
+   "y": 3120,
+   "w": 1440,
+   "h": 900,
+   "title": "Janelas do Windows (pendências e resumo)",
+   "page": "escuro"
+  },
+  "DTipografia.dc.html": {
+   "x": 3160,
+   "y": 3120,
+   "w": 1440,
+   "h": 900,
+   "title": "Tipografia: 3 combinações",
+   "page": "escuro"
+  },
+  "DPaleta.dc.html": {
+   "x": 0,
+   "y": 4160,
+   "w": 1440,
+   "h": 900,
+   "title": "Paleta de cores",
+   "page": "escuro"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Relatorios.dc.html",
+  "Orcamento.dc.html",
+  "Entradas.dc.html",
+  "Cartao.dc.html",
+  "Pontuais.dc.html",
+  "Fixos.dc.html",
+  "Configs.dc.html",
+  "Aparencia.dc.html",
+  "Lancamento.dc.html",
+  "Janelas.dc.html",
+  "Tipografia.dc.html",
+  "Paleta.dc.html",
+  "DMain.dc.html",
+  "DRelatorios.dc.html",
+  "DOrcamento.dc.html",
+  "DEntradas.dc.html",
+  "DCartao.dc.html",
+  "DPontuais.dc.html",
+  "DFixos.dc.html",
+  "DConfigs.dc.html",
+  "DAparencia.dc.html",
+  "DLancamento.dc.html",
+  "DJanelas.dc.html",
+  "DTipografia.dc.html",
+  "DPaleta.dc.html"
+ ],
+ "notes": {
+  "t_claro": {
+   "x": 0,
+   "y": -300,
+   "text": "Gofre: redesign das telas · tema claro",
+   "kind": "title1",
+   "maxW": 4600,
+   "page": "claro"
+  },
+  "n_claro": {
+   "x": -720,
+   "y": 0,
+   "w": 620,
+   "fill": "gray",
+   "page": "claro",
+   "text": "Todas as telas têm 1440 × 900, a mesma grade de 12 colunas e o mesmo espaçamento de 20 px. Painéis de vidro sobre fundos em tons de cinza. Clique no menu lateral para navegar (modo Play)."
+  },
+  "t_escuro": {
+   "x": 0,
+   "y": -300,
+   "text": "Gofre: redesign das telas · tema escuro",
+   "kind": "title1",
+   "maxW": 4600,
+   "page": "escuro"
+  },
+  "n_escuro": {
+   "x": -720,
+   "y": 0,
+   "w": 620,
+   "fill": "gray",
+   "page": "escuro",
+   "text": "Todas as telas têm 1440 × 900, a mesma grade de 12 colunas e o mesmo espaçamento de 20 px. Painéis de vidro sobre fundos em tons de cinza. Clique no menu lateral para navegar (modo Play)."
+  }
+ },
+ "designSystems": []
+}

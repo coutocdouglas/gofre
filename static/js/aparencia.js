@@ -44,7 +44,7 @@ const AparenciaPuro = (() => {
 const Aparencia = (() => {
     const P = AparenciaPuro;
     const MODOS = [['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Automático']];
-    const FUNDOS = [['nevoa', 'Névoa'], ['pedra', 'Pedra'], ['grafite', 'Grafite'], ['linho', 'Linho']];
+    const FUNDOS = [['nevoa', 'Névoa'], ['montanha', 'Montanha'], ['ondas', 'Ondas'], ['petalas', 'Pétalas']];
     const TAMANHOS = [['compacta', 'Compacto'], ['normal', 'Normal'], ['confortavel', 'Amplo']];
     const ROTULOS = [['s_ok', 'Pago', 'Confirmações, marcações e progresso'], ['s_atencao', 'Atenção', 'Vencimentos próximos e orçamento acima de 70%'],
                      ['s_ruim', 'Estourou', 'Orçamento acima do limite'], ['s_destaque', 'Destaque da marca', 'Item ativo do menu e ponto de hoje']];

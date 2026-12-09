@@ -159,6 +159,7 @@
             area.innerHTML = '<div id="ia-corpo"></div>';
             if (!S.cfg) S.cfg = await api('/api/ia/config');
             desenhar();
+            if (global._iaPendente) { const q = global._iaPendente; global._iaPendente = ''; const t = document.getElementById('ia-pergunta'); if (q) perguntar(q); else if (t) t.focus(); }
         },
         pergunta(i) { perguntar(SUGESTOES.concat(S.sugeridas)[i]); },
         enviarDigitada() { const t = document.getElementById('ia-pergunta'); if (t && t.value.trim()) { const v = t.value; t.value = ''; perguntar(v); } },
