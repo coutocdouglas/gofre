@@ -153,7 +153,7 @@
     // ================================================================== telas (só no navegador)
     if (typeof document === 'undefined') return;
 
-    const estado = { aba: 'comparar', janela: 6, catSel: null, cats: [] };
+    const estado = { aba: 'geral', jg: 6, janela: 6, catSel: null, cats: [] };
     const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const moeda = v => (typeof formatarMoeda === 'function' ? formatarMoeda(v) : 'R$ ' + (Number(v) || 0).toFixed(2));
 
@@ -219,12 +219,80 @@
 
     function abas() {
         const b = (id, rot) => '<button class="btn-action' + (estado.aba === id ? ' active' : '') + '" style="margin:0" onclick="Relatorios.aba(\'' + id + '\')">' + rot + '</button>';
-        return '<div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">' + b('comparar', '<svg class="ic ic-t"><use href="#i-relat"/></svg>Comparar meses') + b('fechar', '<svg class="ic ic-t"><use href="#i-lock"/></svg>Fechar mês') + b('ia', '<svg class="ic ic-t"><use href="#i-sparkle"/></svg>Análise com IA') + '</div>';
+        return '<div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">' + b('geral', '<svg class="ic ic-t"><use href="#i-dash"/></svg>Visão geral') + b('comparar', '<svg class="ic ic-t"><use href="#i-relat"/></svg>Comparar meses') + b('fechar', '<svg class="ic ic-t"><use href="#i-lock"/></svg>Fechar mês') + b('ia', '<svg class="ic ic-t"><use href="#i-sparkle"/></svg>Análise com IA') + '</div>';
     }
     function cabecalho(sub) {
         return '<div style="margin-bottom:18px;border-bottom:1px solid var(--w-08);padding-bottom:14px;">' +
             '<h3 style="color:var(--primary);font-size:20px;margin:0;font-weight:700;"><svg class="ic ic-t"><use href="#i-relat"/></svg>Relatórios</h3>' +
             '<p style="color:var(--text-muted);font-size:12px;margin-top:4px;">' + sub + '</p></div>';
+    }
+
+
+    // ---- aba 0: visão geral (desenho: Relatorios.dc.html)
+    function telaGeral(d) {
+        const fim = mesAtualStr(), hoje = hojeYM();
+        const ano = fim.slice(0, 4);
+        const meses = estado.jg === 'ano' ? intervalo(fim, parseInt(fim.slice(5), 10), ano + '-01') : intervalo(fim, estado.jg);
+        const serie = calcularSerie(d, meses);
+        const cur = serie[serie.length - 1] || calcularMes(d, fim);
+        const maximo = Math.max(1, ...serie.map(m => m.gastos));
+        const chip = (id, rot) => '<button class="chip' + (estado.jg === id ? ' on' : '') + '" onclick="Relatorios.janelaGeral(' + (typeof id === 'string' ? "'" + id + "'" : id) + ')">' + rot + '</button>';
+
+        // barras
+        const refPct = cur.entradas > 0 ? Math.min(100, cur.entradas / Math.max(maximo, cur.entradas) * 100) : 0;
+        const topoMax = Math.max(maximo, cur.entradas);
+        const barras = serie.map(m => {
+            const h = Math.max(m.gastos > 0 ? 2 : 0, m.gastos / topoMax * 100);
+            const rot = MESES[parseInt(m.mes.slice(5), 10) - 1].toUpperCase();
+            return '<div class="rel-col"><span class="rel-val">' + (m.gastos > 0 ? curto(m.gastos) : '') + '</span><div class="rel-barra" style="height:' + h.toFixed(1) + '%' + (m.mes >= hoje ? ';opacity:.4' : '') + '"></div><span class="rel-mes serif">' + rot + '</span></div>';
+        }).join('');
+        const linhaEntradas = cur.entradas > 0 ? '<div class="rel-ref" style="bottom:calc(' + (cur.entradas / topoMax * 100).toFixed(1) + '% * .72 + 34px)"><span class="mu">Entradas · ' + moeda(cur.entradas).replace(',00', '') + '</span></div>' : '';
+
+        // resumo
+        const poupanca = cur.entradas > 0 ? Math.round((cur.entradas - cur.gastos) / cur.entradas * 100) : null;
+        const sPoup = poupanca === null ? ['—', 'mu', 'Sem entradas'] : poupanca >= 20 ? ['ok', 'ok', 'Adequado'] : poupanca >= 10 ? ['warn', 'warn', 'Atenção'] : ['bad', 'bad', 'Baixo'];
+        const todos = calcularSerie(d, intervalo(fim, 120)).filter(m => m.entradas > 0 || m.gastos > 0);
+        const sobra = todos.reduce((a, m) => a + m.saldo, 0);
+        const media = todos.length ? todos.reduce((a, m) => a + m.gastos, 0) / todos.length : 0;
+        const reserva = media > 0 ? Math.max(0, sobra) / media : null;
+        const sRes = reserva === null ? ['warn', 'Sem histórico'] : reserva >= 6 ? ['ok', 'Sólida'] : reserva >= 3 ? ['warn', 'Em construção'] : ['bad', 'Baixa'];
+        let alta = null;
+        Object.keys(cur.categorias).forEach(k => {
+            const orc = typeof getOrcamento === 'function' && k ? getOrcamento(k, fim) : 0;
+            if (orc > 0) { const pct = cur.categorias[k].total / orc * 100 - 100; if (!alta || pct > alta.pct) alta = { nome: nomeCategoria(k, d.categorias), pct }; }
+        });
+        const tile = (rot, val, nota, cor) => '<div class="tile"><div class="mono">' + rot + '</div><div class="row" style="margin-top:12px"><span class="rel-tv">' + val + '</span><span class="' + cor + ' rel-tn">' + nota + '</span></div></div>';
+
+        // categorias
+        const cats = categoriasDaSerie([cur], d.categorias).filter(c => c.valores[0] > 0).sort((a, b) => b.valores[0] - a.valores[0]).slice(0, 6);
+        const maxCat = Math.max(1, ...cats.map(c => c.valores[0]));
+        const catHtml = cats.map(c => '<div class="rel-cat"><span>' + esc(c.nome) + '</span><div class="bar"><i style="width:' + (c.valores[0] / maxCat * 100).toFixed(0) + '%"></i></div><span class="n2">' + moeda(c.valores[0]) + '</span></div>').join('') || '<p class="mu">Nenhum gasto neste mês.</p>';
+
+        // por pessoa
+        const dd = global.Dashboard ? global.Dashboard.dados() : null;
+        let pessoasHtml = '', totalMes = 0;
+        if (dd && global.DashboardPuro) {
+            (db_pessoas || []).forEach(p => {
+                const c = global.DashboardPuro.calcular(dd, fim, new Date().toISOString().slice(0, 10), p.id);
+                const gasto = Math.round((c.pago + c.aPagar) * 100) / 100;
+                if (!gasto) return;
+                totalMes += gasto;
+                pessoasHtml += '<tr><th scope="row">' + esc(p.nome) + '</th><td>' + moeda(gasto) + '</td><td>' + moeda(c.pago) + '</td><td>' + moeda(c.aPagar) + '</td></tr>';
+            });
+        }
+
+        return '<div class="rel dc">' +
+            '<section class="g rel-meses"><div class="ph"><span>Gastos por mês</span><span class="r-chips">' + chip(6, '6 meses') + chip(12, '12 meses') + chip('ano', 'Ano') + '</span></div>' +
+            '<div class="rel-graf">' + linhaEntradas + barras + '</div><p class="mu peq">' + rotuloLongo(cur.mes) + ' soma o que já foi pago e o que ainda vai vencer. A linha mostra as entradas do mês.</p></section>' +
+            '<section class="g rel-resumo"><div class="ph"><span>Resumo</span></div>' +
+            tile('Ritmo de poupança', poupanca === null ? '—' : poupanca + '%', sPoup[2], sPoup[1]) +
+            tile('Reserva disponível', reserva === null ? '—' : reserva.toFixed(1).replace('.', ',') + ' meses', sRes[1], sRes[0]) +
+            tile('Maior alta no mês', alta ? esc(alta.nome) : '—', alta ? (alta.pct > 0 ? '+' + Math.round(alta.pct) + '% do limite' : Math.round(alta.pct + 100) + '% do limite') : 'Sem orçamento', alta && alta.pct > 0 ? 'bad' : 'mu') +
+            '</section>' +
+            '<section class="g rel-cats"><div class="ph"><span>Gastos por categoria</span><span class="rel-links"><a href="#" onclick="Relatorios.aba(\'comparar\');return false">Comparar meses</a><a href="#" onclick="Relatorios.aba(\'fechar\');return false">Fechar mês</a><a href="#" onclick="Relatorios.aba(\'ia\');return false">Análise com IA</a></span></div><div class="sc">' + catHtml + '</div></section>' +
+            '<section class="g rel-pessoas"><div class="ph"><span>Por pessoa</span><a href="#" onclick="Relatorios.copiar();return false">Gerar extrato</a></div>' +
+            '<table class="t"><thead><tr><th>Pessoa</th><th>Gastos</th><th>Pago</th><th>A pagar</th></tr></thead><tbody>' + (pessoasHtml || '<tr><td colspan="4" class="mu">Nada lançado.</td></tr>') + '</tbody></table>' +
+            '<div style="flex:1"></div><div class="row sep r-rodape"><span class="mu">Total do mês</span><span class="n2">' + moeda(totalMes) + '</span></div></section></div>';
     }
 
     // ---- aba 1: comparar meses
@@ -383,9 +451,11 @@
             area.classList.remove('hidden');
             const d = dados();
             if (estado.aba === 'ia' && global.IA) { area.innerHTML = cabecalho('Pergunte e receba análises sobre os seus números') + abas(); const alvo = document.createElement('div'); area.appendChild(alvo); global.IA.renderizar(alvo); return; }
+            if (estado.aba === 'geral') { area.innerHTML = telaGeral(d); return; }
             area.innerHTML = estado.aba === 'fechar' ? telaFechar(d) : telaComparar(d);
         },
         aba(a) { estado.aba = a; this.renderizar(); },
+        janelaGeral(n) { estado.jg = n; this.renderizar(); },
         janela(n) { estado.janela = n; this.renderizar(); },
         categoria(i) { if (estado.cats[i]) estado.catSel = estado.cats[i].catId; this.renderizar(); },
         async fechar() {

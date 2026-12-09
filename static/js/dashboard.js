@@ -256,13 +256,14 @@
     }
 
     const Dashboard = {
+        dados: dados,
         calcular() { return global.DashboardPuro.calcular(dados(), mesAtual(), hojeIso(), ESTADO.filtro); },
         renderizar(area) {
             const ym = mesAtual(), c = this.calcular(), orcs = orcamentosDoMes(ym);
             const teto = orcs.reduce((s, o) => s + o.orcado, 0);
             const aten = global.DashboardPuro.atencoes(c, orcs, semCategoria(ym), hojeIso());
             const rolagem = (area.querySelector('.sc') || {}).scrollTop || 0;
-            area.innerHTML = '<div class="dash">' + heroHtml(c) + acumuladoHtml(c, teto) + orcamentoHtml(orcs) + atencaoHtml(aten) + assistenteHtml() + resumoHtml(c, ym) + '</div>';
+            area.innerHTML = '<div class="dash dc">' + heroHtml(c) + acumuladoHtml(c, teto) + orcamentoHtml(orcs) + atencaoHtml(aten) + assistenteHtml() + resumoHtml(c, ym) + '</div>';
             const sc = area.querySelector('.sc'); if (sc) sc.scrollTop = rolagem;
             this.pilula(aten.length);
         },
