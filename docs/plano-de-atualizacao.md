@@ -184,7 +184,7 @@ Especificação resumida: `docs/redesign.md`.
 **Próximo: migrar as telas, uma por vez (Sonnet 5.5)**
 - [x] Dashboard (fiel ao desenho: hero com barra de dias, gasto acumulado, orçamento, pontos de atenção, assistente e resumo do mês; falta só o botão de microfone do assistente e os ícones por tipo de conta)
 - [x] Relatórios (visão geral do desenho; Comparar meses, Fechar mês e Análise com IA continuam como links)
-- [ ] Orçamento
+- [x] Orçamento (organizador do mês com sugestões da média de 3 meses, orçamento deste mês e painel "Definir valores"; a "Meta de poupança" fica para a 4D)
 - [ ] Entradas
 - [ ] Cartão
 - [ ] Pontuais

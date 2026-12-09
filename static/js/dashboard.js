@@ -229,9 +229,9 @@
 
     function orcamentoHtml(orcs) {
         const corpo = orcs.slice(0, 4).map(o => {
-            const cor = o.pct >= 100 ? 'bad' : 'warn';
+            const cor = o.pct >= 100 ? 'bad' : o.pct >= 70 ? 'warn' : '';
             return '<div class="orc"><div class="row"><span class="orc-n">' + esc(o.nome) + '</span><span class="' + cor + ' orc-v">' + Math.round(o.pct) + '% · ' + moeda(o.gasto) + '</span></div>' +
-                '<div class="bar"><i style="width:' + Math.min(100, o.pct).toFixed(0) + '%;background:var(--' + cor + ')"></i></div></div>';
+                '<div class="bar"><i style="width:' + Math.min(100, o.pct).toFixed(0) + '%;' + (cor ? 'background:var(--' + cor + ')' : '') + '"></i></div></div>';
         }).join('') || '<p class="mu">Defina o orçamento das categorias para acompanhar aqui.</p>';
         return '<section class="g" style="gap:11px"><div class="ph"><span>Orçamento</span><a href="#" onclick="abrirPainel(\'orcamento\');return false">Ver tudo</a></div>' + corpo + '</section>';
     }

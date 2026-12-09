@@ -316,6 +316,43 @@ header.topo .busca-resultados { left: 0; right: auto; }
 .dc .t tbody tr:last-child td, .dc .t tbody tr:last-child th { border-bottom: 0; }
 .dc .t th[scope=row] { font-size: 13px; }
 
+/* ── Painel direito de formulário (reutilizado nas telas) ───── */
+.painel-form { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0; }
+.painel-form.hidden { display: none; }
+.pf-topo { display: grid; grid-template-columns: 28px 1fr 28px; align-items: center; }
+.pf-tit { text-align: center; font-weight: 600; font-size: 14px; }
+.pf-x { background: none; border: 0; color: var(--text-muted); cursor: pointer; padding: 0; display: inline-flex; }
+.pf-x .ic { width: 16px; height: 16px; }
+.pf-nota { text-align: center; font-size: 12px; color: var(--text-muted); margin: 0; }
+.pf-lista { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; }
+.pf-salvar { height: 40px; border-radius: 12px; border: 0; background: var(--btn-forte); color: var(--btn-forte-tx); font: 600 13px var(--fonte); cursor: pointer; flex: none; }
+.fld, .painel-form .form-control { width: 100%; height: 42px; border-radius: 12px; background: var(--campo); border: 1px solid var(--line); padding: 0 12px; font: 400 13px var(--fonte); color: var(--text-main); }
+.fld::placeholder { color: var(--text-muted); }
+.orc-campo { display: flex; flex-direction: column; gap: 6px; }
+.orc-rot { display: flex; align-items: center; gap: 6px; }
+.orc-seta { cursor: pointer; display: inline-flex; transition: transform .2s; color: var(--text-muted); }
+.orc-seta .ic { width: 12px; height: 12px; }
+
+/* ── Orçamento (Orcamento.dc.html) ──────────────────────────── */
+.orcs { display: flex; flex-direction: column; gap: 20px; min-height: 100%; }
+.orcs .org { flex: none; }
+.org .ph { align-items: flex-start; }
+.org-bt { display: flex; gap: 8px; }
+.org .btn, .org .btn2 { height: 34px; padding: 0 16px; border-radius: 12px; font: 500 13px var(--fonte); cursor: pointer; }
+.org .btn { background: var(--btn-forte); color: var(--btn-forte-tx); border: 0; font-weight: 600; }
+.org-renda { font-size: 34px; line-height: 1; margin-top: 8px; }
+.org-seg { display: flex; gap: 4px; height: 11px; }
+.org-seg i { display: block; border-radius: 6px; }
+.org-leg { display: flex; gap: 22px; flex-wrap: wrap; }
+.org .t td, .org .t th[scope=row] { height: 34px; font-size: 13px; }
+.org .t td:last-child { width: 24%; }
+.orc-mes { flex: none; }
+.orc-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 36px; }
+.orc-v.warn { color: var(--warning); } .orc-v.bad { color: var(--danger); }
+.orc-det { flex: none; }
+.orc-det > summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--text-muted); }
+.orc-det-corpo { margin-top: 14px; }
+
 /* telas estreitas (ou escala do Windows alta): menu só com ícones */
 @media (max-width: 1180px) {
   .app-layout { grid-template-columns: 64px minmax(0, 1fr); }

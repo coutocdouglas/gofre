@@ -1013,19 +1013,15 @@ function orcInicializarForm() {
                    'oninput="orcAtualizarTempoReal(this)" style="width:80px;font-size:11px;"></div>';
         }).join('') : '';
 
-        return '<div style="border-bottom:1px solid var(--w-06);">' +
-               // Linha da categoria
-               '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;">' +
+        return '<div class="orc-campo">' +
+               '<div class="orc-rot">' +
                (temSubs
-                   ? '<span onclick="orcToggleExpandirCat(\'' + cat.id + '\')"'
-                     + ' style="font-size:10px;color:var(--text-muted);cursor:pointer;'
-                     + 'transform:' + (expandida ? 'rotate(90deg)' : 'rotate(0deg)') + ';display:inline-block;transition:transform 0.2s;width:12px;"><svg class="ic"><use href="#i-chevr"/></svg></span>'
-                   : '<span style="width:12px;display:inline-block;"></span>') +
-               '<span style="flex:1;font-size:12px;color:var(--text-main);">' + cat.nome + alertSubcats + '</span>' +
-               (totalSubcats > 0 && orc > 0 ? '<span style="font-size:9px;color:var(--text-muted);">subs: ' + formatarMoeda(totalSubcats) + '</span>' : '') +
-               '<input type="number" step="10" min="0" class="input-quick orc-input" data-catid="' + cat.id + '"' +
-               ' value="' + (orc || '') + '" placeholder="R$ 0" ' +
-               'oninput="orcAtualizarTempoReal(this)" style="width:85px;"></div>' +
+                   ? '<span onclick="orcToggleExpandirCat(\'' + cat.id + '\')" class="orc-seta" style="transform:' + (expandida ? 'rotate(90deg)' : 'rotate(0deg)') + ';"><svg class="ic"><use href="#i-chevr"/></svg></span>'
+                   : '') +
+               '<span class="mono">' + cat.nome + alertSubcats + '</span>' +
+               (totalSubcats > 0 && orc > 0 ? '<span class="mu" style="font-size:10px;margin-left:auto;">subs: ' + formatarMoeda(totalSubcats) + '</span>' : '') + '</div>' +
+               '<input type="number" step="10" min="0" class="fld orc-input" data-catid="' + cat.id + '"' +
+               ' value="' + (orc || '') + '" placeholder="R$ 0,00" oninput="orcAtualizarTempoReal(this)">' +
                subsHtml +
                '</div>';
     }).join('');
@@ -1222,14 +1218,14 @@ function renderizarAreaOrcamento() {
           '<div style="font-size:11px;color:var(--text-muted);text-align:center;">&#x2190; Defina quanto planeja gastar em cada categoria usando o formul&#xE1;rio ao lado</div></div>'
         : '';
 
-    area.innerHTML =
+    const legado =
         '<div style="margin-bottom:24px;border-bottom:1px solid var(--w-08);padding-bottom:14px;">' +
         '<h3 style="color:var(--primary);font-size:20px;margin:0;font-weight:700;"><svg class="ic ic-t"><use href="#i-orc"/></svg>Orcamento — ' + nomeMes + '</h3>' +
         (semanasRest ? '<p style="color:var(--text-muted);font-size:12px;margin-top:4px;">' + semanasRest + ' semana(s) calendario restantes no mes</p>' : '') + '</div>' +
         resumoHtml +
         (todasCats.length > 0 ? '<div style="max-width:700px;">' + listaCatsHtml + '</div>'
             : '<p style="color:var(--text-muted);font-size:12px;max-width:700px;padding:4px 0;">"Defina or&#xE7;amentos na barra ao lado para visualizar o controle por categoria.</p>');
-
+    Orcamento.renderizar(area, legado);
 }
 
 // ── Dashboard: card resumido de orcamento ───────────────────

@@ -161,18 +161,11 @@
             </div>
         </div>
 
-        <div id="view-orcamento" class="hidden">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
-                <h3 style="color:var(--primary);margin:0;font-size:16px;"><svg class="ic ic-t"><use href="#i-clipboard"/></svg>Orçamento</h3>
-                <button onclick="fecharPainel()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;"><svg class="ic"><use href="#i-x"/></svg></button>
-            </div>
-            <div style="background:var(--surface-2);padding:16px;border-radius:12px;border:1px solid var(--border);margin-bottom:16px;">
-                <p style="font-size:11px;color:var(--text-muted);margin:0 0 12px;">
-                    Defina o orçamento de cada categoria para o mês selecionado. O valor pode ser diferente a cada mês.
-                </p>
-                <div id="orc-lista-form" style="display:flex;flex-direction:column;gap:8px;"></div>
-                <button class="btn-blue" onclick="orcSalvar()" style="margin-top:14px;">Salvar Orçamentos</button>
-            </div>
+        <div id="view-orcamento" class="hidden painel-form">
+            <div class="pf-topo"><button onclick="fecharPainel()" class="pf-x" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button><span class="pf-tit">Definir valores</span><span></span></div>
+            <p class="pf-nota">Cada categoria pode ter um valor diferente a cada mês.</p>
+            <div id="orc-lista-form" class="pf-lista"></div>
+            <button class="pf-salvar" onclick="orcSalvar()">Salvar orçamentos</button>
         </div>
 
         <div id="view-fixos" class="hidden">
@@ -585,6 +578,7 @@
     <script src="{{ url_for('static', filename='js/busca.js') }}"></script>
     <script src="{{ url_for('static', filename='js/relatorios.js') }}"></script>
     <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/orcamento.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ia.js') }}"></script>
     <script src="{{ url_for('static', filename='js/telegram.js') }}"></script>
     <script src="{{ url_for('static', filename='js/importacao.js') }}"></script>
