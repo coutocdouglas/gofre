@@ -169,5 +169,75 @@
     }
     function cartao(id) { est.cartao = id; global.renderizarApp(); }
     function novoCartao() { global.abrirPainel('configs'); if (global.abrirConfigCartoes) global.abrirConfigCartoes(); }
-    global.Telas = { entradas, editarValor, faturas, acoesLinha, escolher, confirmarCategorias, cartao, novoCartao };
+
+    // ---- Pontuais (Pontuais.dc.html)
+    function nomesDe(div) { return div.map(d => { const p = db_pessoas.find(x => x.id === d.pessoa_id); return p ? p.nome : '?'; }); }
+    function pontuais(area, ym) {
+        const lista = db_gastos_pontuais.filter(g => g.mes_ref === ym && !g.origem_regra).sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+        const total = lista.reduce((s, g) => s + (Number(g.valor) || 0), 0);
+        const porCat = {};
+        lista.forEach(g => { const c = db_categorias.find(x => x.id === g.cat_id); const n = c ? c.nome : 'Sem categoria'; porCat[n] = (porCat[n] || 0) + g.valor; });
+        const chips = Object.keys(porCat).sort((a, b) => porCat[b] - porCat[a]).map(n => '<span class="chip">' + esc(n) + ' · ' + moeda(porCat[n]) + '</span>').join('');
+        const linhas = lista.map(g => {
+            const cat = db_categorias.find(c => c.id === g.cat_id);
+            const sub = cat && (cat.subcategorias || []).find(x => x.id === g.subcat_id);
+            const parc = g.total_parcelas > 1 ? ' <span class="mu" style="font-size:11px">' + g.parcela_num + '/' + g.total_parcelas + '</span>' : '';
+            const ed = g.valor_editado ? ' <span class="chip peq-chip">editado</span>' : '';
+            return '<tr><td>' + (g.data ? ddmm(g.data) : '') + '</td><th scope="row" style="font-weight:500">' + esc(g.desc) + parc + ed + '</th>' +
+                '<td class="mu">' + esc(cat ? cat.nome : 'Sem categoria') + (sub ? ' · ' + esc(sub.nome) : '') + '</td><td class="mu">' + esc(TelasPuro.listaNomes(nomesDe(g.divisao))) + '</td>' +
+                '<td style="text-align:right;font-weight:600">' + moeda(g.valor) + '</td>' +
+                '<td class="acao"><button class="ib mini" onclick="editarGastoPontual(\'' + g.id + '\')" aria-label="Editar" title="Editar">' + ICO('<path d="M4 20h4L19 9l-4-4L4 16z"/>', 13) + '</button>' +
+                '<button class="ib mini" onclick="deletarGastoPontual(\'' + g.id + '\')" aria-label="Excluir" title="Excluir">' + ICO('<path d="M6 6l12 12M18 6L6 18"/>', 13) + '</button></td></tr>';
+        }).join('');
+        const mes = MES_NOME[Number(ym.slice(5)) - 1];
+        area.innerHTML = '<div class="pont dc">' +
+            '<section class="g"><div class="mono">Total em ' + mes.replace(/^./, c => c.toUpperCase()) + '</div><div class="row" style="align-items:flex-end;gap:20px"><div class="serif n ent-total">' + moeda(total) + '</div><div class="pont-chips">' + chips + '</div></div></section>' +
+            '<section class="g pont-lanc"><div class="ph"><span>Lançamentos</span><span class="mono">' + lista.length + (lista.length === 1 ? ' GASTO' : ' GASTOS') + '</span></div><div class="sc">' + (lista.length ?
+                '<table class="t"><thead><tr><th style="width:9%">Data</th><th style="width:27%">Descrição</th><th style="width:25%">Categoria</th><th style="width:17%">De quem</th><th style="width:14%;text-align:right">Valor</th><th style="width:8%"></th></tr></thead><tbody>' + linhas + '</tbody></table>'
+                : '<p class="mu">Nenhum gasto pontual registrado em ' + mes + '.</p>') + '</div></section></div>';
+    }
+
+    // ---- Fixos (Fixos.dc.html)
+    function fixos(area, ym) {
+        const pr = db_pessoas.find(p => p.tipo === 'principal');
+        const idP = pr ? pr.id : 'p_principal';
+        const minha = d => { const m = d.find(x => x.pessoa_id === idP); return m ? m.valor : 0; };
+        const lista = db_gastos_pontuais.filter(g => g.origem_regra && g.mes_ref === ym && g.divisao.some(d => d.pessoa_id === idP)).sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+        const cartao = db_faturas.filter(f => f.fixo && f.mes_fatura === ym && f.divisao.some(d => d.pessoa_id === idP));
+        const total = lista.reduce((s, g) => s + minha(g.divisao), 0);
+        const pago = lista.filter(g => g.pago).reduce((s, g) => s + minha(g.divisao), 0);
+        const hoje = hojeIso(), diaHoje = hoje.startsWith(ym) ? Number(hoje.slice(8)) : 0;
+        const editar = id => '<button class="ib mini" onclick="' + id + '" aria-label="Editar" title="Editar">' + ICO('<path d="M4 20h4L19 9l-4-4L4 16z"/>', 13) + '</button>';
+        const linhas = lista.map(g => {
+            const cat = db_categorias.find(c => c.id === g.cat_id);
+            const outros = g.divisao.some(d => d.pessoa_id !== idP);
+            const ed = g.valor_editado ? ' <span class="chip peq-chip">editado</span>' : '';
+            return '<tr><th scope="row" style="font-weight:500">' + esc(g.desc) + ed + '</th><td class="mu">' + esc(cat ? cat.nome : 'Sem categoria') + '</td><td class="mu">Dia ' + g.data.slice(8) + '</td>' +
+                '<td><button class="val-btn ' + (g.pago ? 'ok' : 'mu') + '" onclick="togglePagoGasto(\'' + g.id + '\')" title="Alternar pago" aria-label="Alternar pago: ' + esc(g.desc) + '">' + (g.pago ? 'Pago' : 'Em aberto') + '</button></td>' +
+                '<td style="text-align:right;font-weight:600">' + moeda(minha(g.divisao)) + (outros ? '<div class="mu" style="font-size:11px;font-weight:400">de ' + moeda(g.valor) + '</div>' : '') + '</td>' +
+                '<td class="acao">' + editar("abrirEdicaoGastoFixo('" + g.id + "')") + '</td></tr>';
+        }).join('');
+        const linhasCartao = cartao.map(f => {
+            const cat = db_categorias.find(c => c.id === f.cat_id), ct = db_cartoes.find(c => c.id === f.cartao_id);
+            return '<tr><th scope="row" style="font-weight:500">' + esc(f.desc) + '</th><td class="mu">' + esc(cat ? cat.nome : 'Sem categoria') + '</td><td class="mu">' + esc(ct ? ct.nome : 'Cartão') + '</td><td class="mu">No cartão</td>' +
+                '<td style="text-align:right;font-weight:600">' + moeda(minha(f.divisao)) + '</td><td class="acao">' + editar("abrirEdicaoFatura('" + f.id + "')") +
+                '<button class="ib mini" onclick="alternarFixoFatura(\'' + f.id + '\')" aria-label="Tirar de fixos" title="Tirar de fixos">' + ICO('<path d="M6 6l12 12M18 6L6 18"/>', 13) + '</button></td></tr>';
+        }).join('');
+        const nDias = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5)), 0).getDate();
+        let grade = '';
+        for (let d = 1; d <= nDias; d++) {
+            const doDia = lista.filter(g => Number(g.data.slice(8)) === d);
+            const cls = 'dia' + (doDia.length ? (doDia.every(g => g.pago) ? ' pg' : ' ab') : '') + (d === diaHoje ? ' hj' : '');
+            grade += '<span class="' + cls + '" title="' + esc(doDia.map(g => g.desc).join(', ')) + '">' + d + '</span>';
+        }
+        const prox = lista.filter(g => !g.pago && Number(g.data.slice(8)) >= diaHoje).sort((a, b) => a.data.localeCompare(b.data))[0];
+        const sec = (txt, v, escuro) => '<section class="g' + (escuro ? ' hero' : '') + '"><div class="mono">' + txt + '</div><div class="serif n">' + moeda(v) + '</div></section>';
+        area.innerHTML = '<div class="fix dc">' +
+            sec('Total fixo do mês', total, true) + sec('Já pago', pago) + sec('Falta pagar', total - pago) +
+            '<section class="g fix-rec"><div class="ph"><span>Recorrências</span></div><div class="sc"><table class="t"><thead><tr><th style="width:26%">Gasto</th><th style="width:20%">Categoria</th><th style="width:16%">Vencimento</th><th style="width:16%">Situação</th><th style="width:16%;text-align:right">Valor</th><th style="width:8%"></th></tr></thead><tbody>' +
+                (linhas || '<tr><td colspan="6" class="mu">Nenhum gasto fixo neste mês. Cadastre ao lado.</td></tr>') + linhasCartao + '</tbody></table></div></section>' +
+            '<section class="g fix-cal"><div class="ph"><span>Calendário de vencimentos</span>' + (diaHoje ? '<span class="mono">Hoje · dia ' + diaHoje + '</span>' : '') + '</div><div class="fix-grade">' + grade + '</div>' +
+                '<div class="row mu" style="font-size:12px"><span>Contorno: pago · Preenchido: em aberto</span>' + (prox ? '<span>Próximo: ' + esc(prox.desc) + ', dia ' + Number(prox.data.slice(8)) + '</span>' : '<span></span>') + '</div></section></div>';
+    }
+    global.Telas = { pontuais, fixos, entradas, editarValor, faturas, acoesLinha, escolher, confirmarCategorias, cartao, novoCartao };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

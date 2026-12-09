@@ -63,49 +63,19 @@
     </div>
 
     <aside class="sidebar" id="rightSidebar">
-        <div id="view-pontuais" class="hidden">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
-                <h3 style="color:var(--primary);margin:0;font-size:16px;"><svg class="ic ic-t"><use href="#i-pontual"/></svg>Novo Gasto Pontual</h3>
-                <button onclick="fecharPainel()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;"><svg class="ic"><use href="#i-x"/></svg></button>
+        <div id="view-pontuais" class="hidden painel-form">
+            <div class="pf-topo"><button onclick="fecharPainel()" class="pf-x" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button><span class="pf-tit">Novo gasto pontual</span><span></span></div>
+            <div class="pf-lista">
+            <label class="lbl"><span class="mono">Descrição</span><input type="text" id="gp-desc" class="fld" placeholder="Ex.: Mercado, farmácia…"></label>
+            <div class="pf-duas"><label class="lbl" style="flex:2"><span class="mono">Valor total R$</span><input type="number" id="gp-valor" class="fld" placeholder="0,00" oninput="gpRedistribuir()"></label>
+                <label class="lbl" style="flex:1"><span class="mono">Parcelas</span><input type="number" id="gp-parcelas" class="fld" value="1" min="1" oninput="gpRedistribuir()"></label></div>
+            <label class="lbl"><span class="mono">Data do pagamento</span><input type="date" id="gp-data" class="fld"></label>
+            <div class="pf-duas"><label class="lbl" style="flex:1"><span class="mono">Categoria</span><select id="gp-cat" class="fld" onchange="gpAtualizarSub()"></select></label>
+                <label class="lbl" style="flex:1"><span class="mono">Subcategoria</span><select id="gp-sub" class="fld"></select></label></div>
+            <div class="pf-quem"><span class="mono">De quem é?</span><button class="chip" onclick="gpAdicionarDono()">+ Pessoa</button></div>
+            <div id="gp-donos" class="pf-donos"></div>
             </div>
-            <div style="background:var(--surface-2);padding:18px;border-radius:12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:12px;">
-                <div class="form-group" style="margin-bottom:0;">
-                    <label>DESCRI&#xC7;&#xC3;O</label>
-                    <input type="text" id="gp-desc" class="form-control" placeholder="Ex: Mercado, Farmácia...">
-                </div>
-                <div style="display:flex;gap:10px;">
-                    <div class="form-group" style="flex:2;margin-bottom:0;">
-                        <label>VALOR TOTAL R$</label>
-                        <input type="number" id="gp-valor" class="form-control" placeholder="0.00" oninput="gpRedistribuir()">
-                    </div>
-                    <div class="form-group" style="flex:1;margin-bottom:0;">
-                        <label>PARCELAS</label>
-                        <input type="number" id="gp-parcelas" class="form-control" value="1" min="1" oninput="gpRedistribuir()">
-                    </div>
-                </div>
-                <div class="form-group" style="margin-bottom:0;">
-                    <label>DATA DO PAGAMENTO</label>
-                    <input type="date" id="gp-data" class="form-control">
-                </div>
-                <div style="display:flex;gap:8px;align-items:flex-end;">
-                    <div class="form-group" style="flex:1;margin-bottom:0;">
-                        <label>CATEGORIA</label>
-                        <select id="gp-cat" class="form-control" onchange="gpAtualizarSub()"></select>
-                    </div>
-                    <div class="form-group" style="flex:1;margin-bottom:0;">
-                        <label>SUBCATEGORIA</label>
-                        <select id="gp-sub" class="form-control"></select>
-                    </div>
-                </div>
-                <div class="form-group" style="margin-bottom:0;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                        <label style="margin-bottom:0;">DE QUEM &#xC9;?</label>
-                        <button onclick="gpAdicionarDono()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:bold;cursor:pointer;">+ Pessoa</button>
-                    </div>
-                    <div id="gp-donos" style="display:flex;flex-direction:column;gap:8px;"></div>
-                </div>
-                <button class="btn-blue" onclick="gpSalvar()">Salvar Gasto Pontual</button>
-            </div>
+            <button class="pf-salvar" onclick="gpSalvar()">Salvar gasto pontual</button>
         </div>
 
         <div id="view-entradas" class="hidden painel-form">
@@ -131,50 +101,21 @@
             <button class="pf-salvar" onclick="orcSalvar()">Salvar orçamentos</button>
         </div>
 
-        <div id="view-fixos" class="hidden">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-                <h3 style="color:var(--primary);margin:0;font-size:16px;"><svg class="ic ic-t"><use href="#i-fixos"/></svg>Novo Gasto Fixo</h3>
-                <button onclick="fecharPainel()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;"><svg class="ic"><use href="#i-x"/></svg></button>
+        <div id="view-fixos" class="hidden painel-form">
+            <div class="pf-topo"><button onclick="fecharPainel()" class="pf-x" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button><span class="pf-tit">Novo gasto fixo</span><span></span></div>
+            <p class="pf-nota">Repete todo mês. O valor muda mês a mês sem perder a recorrência.</p>
+            <div class="pf-lista">
+            <label class="lbl"><span class="mono">Descrição</span><input type="text" id="rgf-desc" class="fld" placeholder="Ex.: Aluguel, luz, academia…"></label>
+            <div class="pf-duas"><label class="lbl" style="flex:2"><span class="mono">Valor padrão R$</span><input type="number" id="rgf-valor" class="fld" placeholder="0,00" oninput="redistribuirIgualRGF()"></label>
+                <label class="lbl" style="flex:1"><span class="mono">Dia</span><input type="number" id="rgf-dia" class="fld" placeholder="01" min="1" max="31"></label></div>
+            <div class="pf-duas"><label class="lbl" style="flex:1"><span class="mono">Categoria</span><select id="rgf-cat" class="fld" onchange="atualizarSubcategoriasRGF()"></select></label>
+                <label class="lbl" style="flex:1"><span class="mono">Subcategoria</span><select id="rgf-subcat" class="fld"></select></label></div>
+            <div class="pf-quem"><span class="mono">De quem é?</span><button class="chip" onclick="adicionarDonoRGF()">+ Pessoa</button></div>
+            <div id="container-donos-rgf" class="pf-donos"></div>
             </div>
-            <div style="background:var(--w-06);padding:20px;border-radius:12px;border:1px solid var(--border);">
-                <p style="font-size:11px;color:var(--text-muted);margin-bottom:15px;">
-                    Gastos que repetem todo mês. O valor pode ser ajustado mês a mês sem perder a recorrência.
-                </p>
-                <div class="form-group">
-                    <label>DESCRIÇÃO</label>
-                    <input type="text" id="rgf-desc" class="form-control" placeholder="Ex: Aluguel, Luz, Academia...">
-                </div>
-                <div style="display:flex;gap:10px;">
-                    <div class="form-group" style="flex:2;">
-                        <label>VALOR PADRÃO R$</label>
-                        <input type="number" id="rgf-valor" class="form-control" placeholder="0.00" oninput="redistribuirIgualRGF()">
-                    </div>
-                    <div class="form-group" style="flex:1;">
-                        <label>DIA</label>
-                        <input type="number" id="rgf-dia" class="form-control" placeholder="01" min="1" max="31">
-                    </div>
-                </div>
-                <div style="display:flex;gap:10px;">
-                    <div class="form-group" style="flex:1;">
-                        <label>CATEGORIA</label>
-                        <select id="rgf-cat" class="form-control" onchange="atualizarSubcategoriasRGF()"></select>
-                    </div>
-                    <div class="form-group" style="flex:1;">
-                        <label>SUBCATEGORIA</label>
-                        <select id="rgf-subcat" class="form-control"></select>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                        <label style="margin-bottom:0;">DE QUEM É?</label>
-                        <button onclick="adicionarDonoRGF()" style="background:var(--accent);color:var(--on-accent)fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:bold;cursor:pointer;">+ Pessoa</button>
-                    </div>
-                    <div id="container-donos-rgf" style="display:flex;flex-direction:column;gap:8px;"></div>
-                </div>
-                <button class="btn-blue" onclick="salvarRegraGastoFixo()">Cadastrar Gasto Fixo</button>
-            </div>
+            <button class="pf-salvar" onclick="salvarRegraGastoFixo()">Cadastrar gasto fixo</button>
         </div>
-        
+
         <div id="view-configs" class="hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
                 <h3 style="color: var(--primary); margin: 0;"><svg class="ic ic-t"><use href="#i-cfg"/></svg>Configurações</h3>

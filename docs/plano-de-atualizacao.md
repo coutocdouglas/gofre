@@ -187,8 +187,8 @@ Especificação resumida: `docs/redesign.md`.
 - [x] Orçamento (organizador do mês com sugestões da média de 3 meses, orçamento deste mês e painel "Definir valores"; a "Meta de poupança" fica para a 4D)
 - [x] Entradas (cartão de total, tabela de lançamentos com valor editável, regras recorrentes e painel "Nova entrada")
 - [x] Cartão (cartões em abas, fatura em destaque, compras com ações por linha, próximas faturas e "Para classificar" com sugestões)
-- [ ] Pontuais
-- [ ] Fixos
+- [x] Pontuais
+- [x] Fixos
 - [ ] Configs (incluindo a Aparência em página inteira, como no desenho)
 - [ ] Modal de Novo lançamento
 - [ ] Limpar do `style.css` as combinações de cores antigas (Concreto, Grafite etc.), que não são mais usadas

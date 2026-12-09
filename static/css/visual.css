@@ -481,3 +481,22 @@ header.topo .busca-resultados { left: 0; right: auto; }
 .ap2-chave small { color: var(--text-muted); font-size: 11.5px; }
 .rel.dc .t td, .rel.dc .t th[scope=row] { height: 44px; }
 .dc .chip { gap: 8px; }
+
+/* ── Pontuais e Fixos ───────────────────────────────────────── */
+.pont { display: grid; grid-template-rows: 130px minmax(0, 1fr); gap: 20px; height: 100%; min-height: 520px; }
+.pont > .g:first-child { justify-content: space-between; padding: 20px 20px 22px; }
+.pont .ent-total { font-size: 44px; }
+.pont-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; flex: 1; align-self: center; }
+.fix { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 130px minmax(0, 1fr) 190px; gap: 20px; height: 100%; min-height: 560px; }
+.fix > .g:nth-child(-n+3) { justify-content: space-between; padding: 20px 20px 22px; }
+.fix > .g:nth-child(-n+3) .n { font-size: 38px; line-height: 1; }
+.fix-rec, .fix-cal { grid-column: 1 / 4; }
+.fix-grade { display: grid; grid-template-columns: repeat(16, 1fr); gap: 6px; }
+.fix-grade .dia { height: 40px; display: grid; place-items: center; font-size: 11px; border-radius: 10px; color: var(--text-muted); border: 1px solid var(--line); background: var(--campo); }
+.fix-grade .dia.pg { border: 1.5px solid var(--text-main); color: var(--text-main); background: transparent; }
+.fix-grade .dia.ab { background: var(--btn-forte); color: var(--btn-forte-tx); border-color: var(--btn-forte); }
+.fix-grade .dia.hj { outline: 2px solid var(--text-main); outline-offset: 1px; }
+.val-btn.ok { color: var(--success); } .val-btn.mu { color: var(--text-muted); font-weight: 400; }
+.pf-quem { display: flex; justify-content: space-between; align-items: center; }
+.pf-quem .chip { height: 28px; padding: 0 14px; font-size: 12px; background: var(--campo); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; color: var(--text-main); }
+.pf-donos { display: flex; flex-direction: column; gap: 8px; }
