@@ -121,15 +121,33 @@
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const moeda = (v) => global.formatarMoeda(v);
     const ESTADO = { filtro: 'todos', ocultar: false };
+    // Ícones em dois tons (como no desenho): o que vem antes do "§" é o preenchimento suave; depois dele, o traço.
     const IC = {
-        home: '<path d="M4 11l8-7 8 7v8a1 1 0 01-1 1H5a1 1 0 01-1-1v-8z"/>',
-        raio: '<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H13L13 2z"/>',
-        card: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/>',
-        sacola: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/>',
-        pessoa: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 015-5h3a5 5 0 015 5v1"/>',
-        fixo: '<path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 013-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 01-3 3H4"/>',
+        home: '<path d="M4 11l8-7 8 7v8a1 1 0 01-1 1H5a1 1 0 01-1-1v-8z"/>§<path d="M4 11l8-7 8 7v8a1 1 0 01-1 1H5a1 1 0 01-1-1v-8z"/><path d="M10 20v-5h4v5"/>',
+        predio: '<rect x="5" y="3" width="10" height="18" rx="2"/>§<rect x="5" y="3" width="10" height="18" rx="2"/><path d="M15 9h3a1 1 0 011 1v11"/><path d="M9 7h2M9 11h2M9 15h2"/>',
+        raio: '<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H13L13 2z"/>§<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H13L13 2z"/>',
+        wifi: '<circle cx="12" cy="19" r="2"/>§<path d="M3 9.5a13 13 0 0118 0"/><path d="M6 13a8.5 8.5 0 0112 0"/><path d="M9 16.2a4 4 0 016 0"/>',
+        haltere: '<rect x="6" y="8" width="3" height="8" rx="1"/><rect x="15" y="8" width="3" height="8" rx="1"/>§<rect x="6" y="8" width="3" height="8" rx="1"/><rect x="15" y="8" width="3" height="8" rx="1"/><path d="M9 12h6M3.5 10v4M20.5 10v4"/>',
+        card: '<rect x="2.5" y="5" width="19" height="14" rx="3"/>§<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/>',
+        sacola: '<path d="M5 8h14l-1 12H6L5 8z"/>§<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/>',
+        pessoa: '<circle cx="9" cy="8" r="3.5"/>§<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 015-5h3a5 5 0 015 5v1"/>',
+        fixo: '<circle cx="12" cy="12" r="3.2"/>§<path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 013-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 01-3 3H4"/>',
     };
-    const svg = (p, w) => '<svg width="' + (w || 17) + '" height="' + (w || 17) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+    // Escolhe o ícone da conta fixa pelo nome (aluguel/casa, condomínio, energia, internet, academia).
+    function iconeFixo(nome) {
+        const n = String(nome || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (/condomin|predio/.test(n)) return IC.predio;
+        if (/energia|luz|eletric|agua|gas\b/.test(n)) return IC.raio;
+        if (/internet|wifi|wi-fi|fibra|telefone|celular|plano/.test(n)) return IC.wifi;
+        if (/academia|gym|treino|esporte|pilates/.test(n)) return IC.haltere;
+        if (/cartao|fatura/.test(n)) return IC.card;
+        return IC.home;
+    }
+    const svg = (p, w) => {
+        const partes = String(p).split('§');
+        const tons = partes.length > 1 ? '<g fill="currentColor" fill-opacity=".24" stroke="none">' + partes[0] + '</g>' + partes[1] : p;
+        return '<svg width="' + (w || 17) + '" height="' + (w || 17) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + tons + '</svg>';
+    };
 
     function hojeIso() { const h = new Date(); return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0'); }
     function mesAtual() { return dataAtual.getFullYear() + '-' + String(dataAtual.getMonth() + 1).padStart(2, '0'); }
@@ -165,7 +183,7 @@
             .concat(pessoas.map(p => '<button class="chip' + (ESTADO.filtro === p.id ? ' on' : '') + '" onclick="Dashboard.filtrar(\'' + esc(p.id) + '\')">' + esc(p.nome) + '</button>')).join('');
         let l = '';
         const q = (a) => a.filter(i => i.pago).length;
-        if (c.fixos.length) { l += secao('Contas fixas', c.fixos.length, q(c.fixos)); l += c.fixos.map(i => linha(i, IC.home, 0, "togglePagoGasto('" + i.id + "')")).join(''); }
+        if (c.fixos.length) { l += secao('Contas fixas', c.fixos.length, q(c.fixos)); l += c.fixos.map(i => linha(i, iconeFixo(i.nome), 0, "togglePagoGasto('" + i.id + "')")).join(''); }
         if (c.cartoes.length) { l += secao('Cartões', c.cartoes.length, q(c.cartoes)); l += c.cartoes.map(i => linha(i, IC.card, 0, "togglePagoFatura('" + i.id + "','" + ym + "')")).join(''); }
         if (c.pontuais.length) {
             const tot = c.pontuais.reduce((s, i) => s + i.valor, 0), todos = c.pontuais.every(i => i.pago), feitos = q(c.pontuais);
