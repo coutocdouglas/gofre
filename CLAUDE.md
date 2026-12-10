@@ -29,7 +29,8 @@ Em Linux/macOS (desenvolvimento) os dados ficam em `./memoria`; no Windows, em `
 
 ## Regras do projeto
 - Rode os testes antes de commitar. O GitHub Actions roda de novo (`.github/workflows/testes.yml`).
-- Lançar versão nova: aumentar `APP_VERSAO` (`app.py`) **e** `Versao` (`instalador.iss`) juntos; o push no `main` publica o instalador em Releases sozinho. **Não faça merge no `main` sem o Douglas pedir**, pois isso publica uma versão.
+- Lançar versão nova: aumentar `APP_VERSAO` (`app.py`) **e** `Versao` (`instalador.iss`) juntos; o push no `main` publica o instalador em Releases sozinho.
+- Fluxo do Douglas: faça tudo sozinho, sem pedir autorização a cada passo. Rode os testes, commite, envie direto para o `main` (sem PR) e publique a versão. Só pergunte se for algo destrutivo ou ambíguo.
 - Toda gravação do frontend substitui a tabela inteira; há trava de redução, versão dos dados (`X-Versao`) e histórico (desfazer/refazer). Não contorne esses mecanismos.
 - Mudanças de banco: só adicionar colunas em `migrar_colunas_novas()`; nunca apagar dados.
 - Ao mexer em tela, preservar a barra lateral direita de resumo do mês (inegociável) e todas as telas atuais.
