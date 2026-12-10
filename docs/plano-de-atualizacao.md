@@ -1,6 +1,6 @@
 # Gofre: plano de atualização
 
-Versão atual no `app.py`: 2.8.0. Marque `[x]` ao concluir cada item.
+Versão atual no `app.py`: 2.8.1. Marque `[x]` ao concluir cada item.
 
 ## Objetivo
 Manter o programa instalável, de uso pessoal, com login e dados sincronizados entre computadores, 100% gratuito.

@@ -363,3 +363,14 @@ def test_estado_do_backup_e_somente_leitura(client):
     assert r.status_code == 200
     d = r.get_json()
     assert set(d) == {"idade_segundos", "externo", "externo_ok"}
+
+
+def test_importa_fontes_pessoais_das_pastas_do_usuario(appmod, tmp_path):
+    origem = tmp_path / "Downloads" / "pacote"
+    origem.mkdir(parents=True)
+    (origem / "RG-StandardBook.ttf").write_bytes(b"x")
+    (origem / "outra-fonte.ttf").write_bytes(b"x")
+    copiados = appmod.importar_fontes_pessoais([str(tmp_path / "Downloads")])
+    assert copiados == ["RG-StandardBook.ttf"]
+    assert os.path.exists(os.path.join(appmod.pasta_fontes(), "RG-StandardBook.ttf"))
+    assert appmod.importar_fontes_pessoais([str(tmp_path / "Downloads")]) == []

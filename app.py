@@ -990,7 +990,7 @@ def iniciar_bot_telegram():
 # ============================================================
 # Aparência (tema, cor de destaque, tamanho). Fica em arquivo próprio ao lado da pasta 'memoria',
 # não no banco: assim não entra no histórico de desfazer e não mexe nos seus dados.
-APP_VERSAO = "2.8.0"
+APP_VERSAO = "2.8.1"
 PALETAS_CLARAS = ("claro", "areia", "mar", "menta")      # só para ler o arquivo das versões antigas
 APARENCIA_PADRAO = {"modo": "auto", "fundo": "nevoa", "status": "sobria", "densidade": "normal", "vidro": "on"}
 APARENCIA_VALORES = {"modo": ("claro", "escuro", "auto"),
@@ -1175,8 +1175,69 @@ def pasta_fontes():
     return os.path.join(pasta_config(), "fontes")
 
 
+FONTES_BUSCA = ("randomgrotesque", "rgstandard", "skmodernist")   # prefixos aceitos na busca automática
+_ultima_busca_fontes = {"t": 0.0}
+
+
+def _pastas_de_busca_fontes():
+    casa = os.path.expanduser("~")
+    pastas = [os.path.join(casa, n) for n in ("Downloads", "Desktop", "Documents", "Documentos", "Área de Trabalho")]
+    try:
+        pastas += [os.path.join(casa, n) for n in os.listdir(casa) if n.lower().startswith("onedrive")]
+    except OSError:
+        pass
+    for var, sub in (("LOCALAPPDATA", r"Microsoft\Windows\Fonts"), ("WINDIR", "Fonts")):
+        if os.environ.get(var):
+            pastas.append(os.path.join(os.environ[var], *sub.split("\\")))
+    return pastas
+
+
+def importar_fontes_pessoais(pastas=None, profundidade=4, limite=30000):
+    """Procura as fontes pessoais (Random Grotesque etc.) nas pastas comuns do computador e copia para a pasta
+    de fontes do Gofre. Só copia o que ainda não está lá. Devolve a lista de arquivos copiados."""
+    copiados, vistos = [], 0
+    destino = pasta_fontes()
+    for raiz in (pastas if pastas is not None else _pastas_de_busca_fontes()):
+        if not os.path.isdir(raiz):
+            continue
+        base_n = raiz.rstrip(os.sep).count(os.sep)
+        for atual, dirs, arquivos in os.walk(raiz):
+            if atual.count(os.sep) - base_n >= profundidade:
+                dirs[:] = []
+            dirs[:] = [d for d in dirs if not d.startswith(".") and d.lower() not in ("node_modules", "appdata")]
+            for nome in arquivos:
+                vistos += 1
+                if vistos > limite:
+                    return copiados
+                ext = os.path.splitext(nome)[1].lower()
+                chave = re.sub(r"[^a-z]", "", os.path.splitext(nome)[0].lower())
+                if ext not in FONTES_EXT or not chave.startswith(FONTES_BUSCA):
+                    continue
+                alvo = os.path.join(destino, nome)
+                if os.path.exists(alvo):
+                    continue
+                try:
+                    os.makedirs(destino, exist_ok=True)
+                    shutil.copy2(os.path.join(atual, nome), alvo)
+                    copiados.append(nome)
+                except OSError:
+                    log.exception("Não consegui copiar a fonte %s", nome)
+    return copiados
+
+
 def _fontes_pessoais():
     """[(arquivo, família, peso, estilo, formato)] das fontes reconhecidas na pasta de fontes pessoais."""
+    if not os.path.isdir(pasta_fontes()) or not any(f[1] == "RG" for f in _ler_fontes_pessoais()):
+        if time.time() - _ultima_busca_fontes["t"] > 600:        # sem Random Grotesque: procura sozinho (no máx. a cada 10 min)
+            _ultima_busca_fontes["t"] = time.time()
+            try:
+                importar_fontes_pessoais()
+            except Exception:
+                log.exception("Falha na busca automática de fontes")
+    return _ler_fontes_pessoais()
+
+
+def _ler_fontes_pessoais():
     try:
         nomes = sorted(os.listdir(pasta_fontes()))
     except OSError:
