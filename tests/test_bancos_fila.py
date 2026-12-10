@@ -227,3 +227,82 @@ def test_rota_sincronizar_e_listar(appmod, con):
     assert {c["nome"] for c in v["cartoes"]} == {"Banco Ficticio", "Outro"}
     r = http.post("/api/pluggy/vinculos", json={"conta_id": CONTA, "cartao_id": ""}).get_json()
     assert r["ok"] and http.get("/api/pluggy/fila").get_json()["itens"] == []
+
+
+# ---------- revisão e lançamento (parte 3) ----------
+from importacao import regras as repo_regras  # noqa: E402
+
+
+@pytest.fixture()
+def base(con):
+    con.execute("INSERT OR IGNORE INTO pessoas (id, nome, tipo) VALUES ('p_eu', 'Pessoa A', 'principal')")
+    con.execute("INSERT OR IGNORE INTO pessoas (id, nome, tipo) VALUES ('p_2', 'Pessoa B', 'secundaria')")
+    con.execute("INSERT INTO categorias (id, nome) VALUES ('cat_casa', 'Casa')")
+    con.commit()
+    return con
+
+
+def test_revisao_sugere_esta_e_as_seguintes_para_parcelada(base):
+    sinc(base, [tx("p1", 100, "2026-03-05", "TV FICTICIA", parcela=1, total=3), tx("a1", 20, "2026-03-10", "PADARIA")])
+    r = fila.montar_revisao(base, HOJE)
+    por_seq = {s["seq"]: s for s in r["sugestoes"]}
+    linhas = [l for sec in r["fatura"]["secoes"] for l in sec["linhas"]]
+    tv = next(l for l in linhas if l["descricao"].startswith("TV"))
+    assert (tv["parcela_atual"], tv["total_parcelas"]) == (1, 3)
+    assert por_seq[tv["seq"]]["modo"] == "esta_e_seguintes" and por_seq[tv["seq"]]["acao"] == "lancar"
+    assert r["extras"][tv["seq"]]["mes_fatura"] == "2026-04"
+    assert set(r["mapeamento"].values()) == {"car_1"}
+
+
+def test_revisao_usa_regra_aprendida(base):
+    repo_regras.salvar(base, {"padrao": "PADARIA", "nome": "Padaria do bairro", "cat_id": "cat_casa",
+                              "divisao": [{"pessoa_id": "p_eu", "pct": 100}]})
+    base.commit()
+    sinc(base, [tx("a1", 20, "2026-03-10", "PADARIA")])
+    s = fila.montar_revisao(base, HOJE)["sugestoes"][0]
+    assert (s["nome"], s["cat_id"]) == ("Padaria do bairro", "cat_casa")
+
+
+def test_lancar_parcelada_cria_as_seguintes_com_a_mesma_classificacao(appmod, client, base):
+    hoje = date.today()
+    compra = hoje.replace(day=1).isoformat()
+    sinc(base, [tx("p1", 100, compra, "TV FICTICIA", parcela=1, total=3, compra=compra)])
+    r = client.get("/api/pluggy/fila/revisao").get_json()
+    assert r["ok"]
+    seq = r["sugestoes"][0]["seq"]
+    extra = r["extras"][str(seq)]
+    divisao = [{"pessoa_id": "p_eu", "valor": 60}, {"pessoa_id": "p_2", "valor": 40}]
+    item = {"desc": "TV da sala", "cartao_id": "car_1", "data": compra, "valor": 100, "parcela_atual": 1,
+            "total_parcelas": 3, "modo": "esta_e_seguintes", "cat_id": "cat_casa", "divisao": divisao,
+            "mes_fatura": extra["mes_fatura"]}
+    res = client.post("/api/importacao/confirmar", json={"mes_fatura": "2000-01", "itens": [item]}).get_json()
+    assert res["ok"] and res["linhas"] == 3 and len(res["compras"]) == 1
+    client.post("/api/pluggy/fila/ligar", json={"pares": [{"fila_id": extra["fila_id"], "compra_id": res["compras"][0]}]})
+
+    linhas = [dict(x) for x in base.execute("SELECT * FROM faturas ORDER BY parcela_atual")]
+    assert [l["parcela_atual"] for l in linhas] == [1, 2, 3]
+    m0 = extra["mes_fatura"]
+    from importacao.servico import somar_meses
+    assert [l["mes_fatura"] for l in linhas] == [m0, somar_meses(m0, 1), somar_meses(m0, 2)]   # mês da compra, não o do payload
+    assert {l["cat_id"] for l in linhas} == {"cat_casa"}
+    assert all(json.loads(l["divisao"]) == divisao for l in linhas)            # mesma divisão em todas as parcelas
+    assert len({l["id_compra_pai"] for l in linhas}) == 1
+
+    # mês seguinte: o banco manda a parcela 2; ela não volta para a fila
+    proxima = (hoje.replace(day=1) + __import__("datetime").timedelta(days=32)).replace(day=1).isoformat()
+    sinc(base, [tx("p1", 100, compra, "TV FICTICIA", parcela=1, total=3, compra=compra),
+                tx("p2", 100, proxima, "TV FICTICIA", parcela=2, total=3, compra=compra)])
+    itens = fila.listar(base)
+    assert [i["situacao"] for i in itens] == ["importada"]
+    assert client.get("/api/pluggy/fila/revisao").get_json()["ok"] is False   # nada novo para revisar
+
+    # Ctrl+Z: a compra volta para a fila
+    assert client.post("/api/historico/desfazer").status_code == 200
+    assert [i["situacao"] for i in fila.listar(base)] == ["nova"]
+
+
+def test_confirmar_recusa_mes_invalido_por_item(appmod, client, base):
+    item = {"desc": "X", "cartao_id": "car_1", "data": "2026-03-10", "valor": 10,
+            "divisao": [{"pessoa_id": "p_eu", "valor": 10}], "mes_fatura": "março"}
+    r = client.post("/api/importacao/confirmar", json={"mes_fatura": "2026-03", "itens": [item]}).get_json()
+    assert r["ok"] is False and "mês" in r["mensagem"]

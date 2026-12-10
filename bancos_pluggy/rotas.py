@@ -133,6 +133,25 @@ def criar_blueprint(pasta_config, conectar=None, fabrica_cliente=Cliente):
             con.commit()
             return jsonify({"ok": True, **_estado_fila(con)})
 
+    @bp.route("/fila/revisao", methods=["GET"])
+    def revisao():
+        with conectar() as con:
+            dados = fila.montar_revisao(con)
+        if not dados["sugestoes"]:
+            return jsonify({"ok": False, "mensagem": "Não há compras novas do banco para lançar."})
+        return jsonify({"ok": True, **dados})
+
+    @bp.route("/fila/ligar", methods=["POST"])
+    def ligar():
+        """Depois de lançar pela revisão: liga cada compra do banco à compra criada no Gofre."""
+        corpo = request.get_json(silent=True) or {}
+        with conectar() as con:
+            for par in corpo.get("pares") or []:
+                if par.get("fila_id") and par.get("compra_id"):
+                    fila.ligar_compra(con, str(par["fila_id"]), str(par["compra_id"]))
+            con.commit()
+            return jsonify({"ok": True, **_estado_fila(con)})
+
     @bp.route("/vinculos", methods=["GET"])
     def listar_vinculos():
         with conectar() as con:

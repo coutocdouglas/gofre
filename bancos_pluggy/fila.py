@@ -333,3 +333,42 @@ def vincular(con, conta_id, cartao_id):
     n = con.execute("UPDATE bancos_vinculos SET cartao_id = ? WHERE conta_id = ?", (cartao_id or None, conta_id)).rowcount
     if not n:
         raise ValueError("Conta do banco não encontrada. Clique em Atualizar agora.")
+
+
+# ---------- revisão (mesma tela e mesmas sugestões da importação de PDF) ----------
+def montar_revisao(con, hoje=None):
+    """Compras novas no formato da importação de PDF. As sugestões são feitas por mês da fatura,
+    para a detecção de 'já lançada' e o modo 'esta e as seguintes' funcionarem como no PDF."""
+    from importacao import regras as repo_regras
+    from importacao.emissores.base import montar_linha
+    from importacao.sugestoes import montar_sugestoes
+
+    novas = [i for i in listar(con, hoje) if i["situacao"] == "nova"]
+    existentes = [dict(r) for r in con.execute("SELECT * FROM faturas")]
+    regras = repo_regras.listar(con)
+    pessoas = [dict(r) for r in con.execute("SELECT * FROM pessoas")]
+
+    secoes, mapeamento, sugestoes, extras = [], {}, [], {}
+    grupos = {}
+    for i in novas:
+        grupos.setdefault((i["mes_fatura"], i["cartao_id"]), []).append(i)
+    seq = 0
+    for (mes, cartao_id), itens in sorted(grupos.items()):
+        linhas = []
+        for i in itens:
+            seq += 1
+            l = montar_linha(seq, len(secoes), i["data"], i["descricao"], i["valor"])
+            if i["total_parcelas"] > 1:                 # o banco informa a parcela; vale mais que o texto
+                l["parcela_atual"], l["total_parcelas"] = i["parcela_atual"], i["total_parcelas"]
+            l["tipo"] = "encargo" if l["tipo"] == "encargo" else "compra"
+            linhas.append(l)
+            extras[seq] = {"fila_id": i["id"], "mes_fatura": mes}
+        local = {"secoes": [{"rotulo": "", "linhas": linhas}]}
+        sugestoes.extend(montar_sugestoes(local, {"0": cartao_id}, mes, existentes, regras, pessoas))
+        mapeamento[len(secoes)] = cartao_id
+        meses = "%s/%s" % (mes[5:], mes[:4])
+        secoes.append({"rotulo": "%s · fatura de %s" % (itens[0]["cartao_nome"], meses), "linhas": linhas})
+    total = round(sum(i["valor"] for i in novas), 2)
+    return {"fatura": {"emissor": "banco", "secoes": secoes, "total_fatura": total, "conferencia": {},
+                       "mes_fatura": min((k[0] for k in grupos), default="")},
+            "mapeamento": mapeamento, "sugestoes": sugestoes, "extras": extras}

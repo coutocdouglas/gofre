@@ -72,7 +72,7 @@
             '<div class="tg-linha"><button class="btn-blue" onclick="Bancos.atualizar()"' + (buscando ? ' disabled' : '') + '>' + (buscando ? 'Buscando…' : 'Atualizar agora') + '</button>' +
             (ocultas ? '<button class="btn-blue tg-sec" onclick="Bancos.alternar()">' + (verTodas ? 'Ver novas' : 'Ver já lançadas e ignoradas (' + ocultas + ')') + '</button>' : '') + '</div>' +
             (visiveis.length ? visiveis.map(linha).join('') : '') +
-            (c.nova && !verTodas ? '<div class="tg-nota">A revisão para lançar essas compras no Gofre chega na próxima atualização.</div>' : '') + '</div>';
+            (c.nova && !verTodas ? '<div class="tg-linha"><button class="btn-blue" onclick="abrirImportacaoBanco()">Revisar e lançar (' + c.nova + ')</button></div>' : '') + '</div>';
     }
     function contaHtml(c) {
         const cartao = c.tipo === 'CREDIT';
@@ -188,7 +188,8 @@
         document.getElementById('view-config-bancos').classList.add('hidden');
         Configs.voltar();
     }
-    global.Bancos = { abrir, voltar, salvar, testar, adicionar, remover, limpar, atualizar, vincular, ignorar, alternar };
+    function recarregar() { const v = document.getElementById('view-config-bancos'); if (v && !v.classList.contains('hidden')) carregarFila(); }
+    global.Bancos = { abrir, voltar, salvar, testar, adicionar, remover, limpar, atualizar, vincular, ignorar, alternar, recarregar };
     global.abrirBancos = abrir;
 
     // Ao abrir o programa: busca compras novas (no máximo uma vez por hora) e avisa se houver algo para classificar.
@@ -202,7 +203,7 @@
                     t.className = 'toast-atualizacao';
                     t.style.bottom = '84px';
                     t.innerHTML = '<span class="ta-msg">' + esc(texto) + ' <a href="#">Ver</a></span><button type="button" class="ta-fechar" title="Depois" aria-label="Fechar">×</button>';
-                    t.querySelector('a').onclick = ev => { ev.preventDefault(); t.remove(); if (typeof abrirPainel === 'function') abrirPainel('configs'); Configs.abrir('bancos'); };
+                    t.querySelector('a').onclick = ev => { ev.preventDefault(); t.remove(); global.abrirImportacaoBanco(); };
                     t.querySelector('.ta-fechar').onclick = () => t.remove();
                     document.body.appendChild(t);
                 }).catch(() => { });

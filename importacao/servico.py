@@ -62,11 +62,14 @@ def _validar_item(con, item, cartoes, categorias, subcategorias, pessoas, ordem,
     if abs(sum(d["valor"] for d in divisao) - valor) > TOLERANCIA_DIVISAO:
         raise ErroImportacao(f"{rotulo} ({desc}): a divisão por pessoa não soma o valor da linha.")
 
+    mes_item = item.get("mes_fatura") or None      # opcional: compras do banco trazem o mês de cada uma
+    if mes_item and not re.fullmatch(r"\d{4}-\d{2}", str(mes_item)):
+        raise ErroImportacao(f"{rotulo} ({desc}): mês da fatura inválido.")
     modo = item.get("modo") if item.get("modo") in ("so_esta", "esta_e_seguintes") else "so_esta"
     pai = item.get("compra_pai") if item.get("compra_pai") in compras else None
     return {"compra_pai": pai, "desc": desc, "cartao_id": item["cartao_id"], "data": item["data"], "valor": valor,
             "atual": atual, "total": total, "modo": modo, "cat_id": cat_id,
-            "subcat_id": subcat_id, "divisao": divisao, "fixo": 1 if item.get("fixo") else 0}
+            "subcat_id": subcat_id, "divisao": divisao, "fixo": 1 if item.get("fixo") else 0, "mes_fatura": mes_item}
 
 
 def _gerar_linhas(item, mes_fatura, prefixo, ordem, ja_existem=frozenset()):
@@ -118,10 +121,11 @@ def confirmar(con, payload):
         compras.setdefault(r[0], set()).add(r[1])
 
     prefixo = f"imp{int(time.time() * 1000)}{uuid.uuid4().hex[:4]}"
-    todas = []
+    todas, ids_compra = [], []
     for ordem, bruto in enumerate(itens, start=1):
         item = _validar_item(con, bruto, cartoes, categorias, subcategorias, pessoas, ordem, compras)
-        todas.extend(_gerar_linhas(item, mes, prefixo, ordem, compras.get(item["compra_pai"], frozenset())))
+        todas.extend(_gerar_linhas(item, item["mes_fatura"] or mes, prefixo, ordem, compras.get(item["compra_pai"], frozenset())))
+        ids_compra.append(item["compra_pai"] or f"compra_{prefixo}_{ordem}")
 
     colunas = ["id", "id_compra_pai", "cartao_id", "desc", "data_compra", "mes_fatura", "valor_parcela",
                "parcela_atual", "total_parcelas", "cat_id", "subcat_id", "divisao", "fechamento_dia", "data_inicio", "fixo"]
@@ -141,7 +145,7 @@ def confirmar(con, payload):
             ("imp_" + prefixo, arq["hash"], (arq.get("nome") or "")[:200], arq.get("emissor"),
              arq.get("vencimento"), arq.get("total"), len(itens),
              json.dumps([l["id"] for l in todas]), datetime.now().isoformat(timespec="seconds")))
-    return {"itens": len(itens), "linhas": len(todas), "ids": [l["id"] for l in todas]}
+    return {"itens": len(itens), "linhas": len(todas), "ids": [l["id"] for l in todas], "compras": ids_compra}
 
 
 def importacao_anterior(con, hash_arquivo, emissor=None, vencimento=None):

@@ -122,7 +122,8 @@
                 cat_id: l.cat_id || null, subcat_id: l.subcat_id || null,
                 divisao: (l.div || []).filter(function (d) { return Number(d.valor) !== 0; })
                     .map(function (d) { return { pessoa_id: d.pessoa_id, valor: Math.round(Number(d.valor) * 100) / 100 }; }),
-                regra_id: l.regra_id || null, compra_pai: l.compra_pai || null, fixo: !!l.fixo
+                regra_id: l.regra_id || null, compra_pai: l.compra_pai || null, fixo: !!l.fixo,
+                mes_fatura: l.mes_fatura || null
             });
             if (l.lembrar) {
                 const padrao = normalizar(l.descricao);
@@ -133,7 +134,7 @@
         return {
             mes_fatura: estado.mes, itens: itens,
             regras: Object.keys(regras).map(function (k) { return regras[k]; }),
-            arquivo: { hash: estado.arquivo.hash, nome: estado.arquivo.nome,
+            arquivo: { hash: (estado.arquivo || {}).hash, nome: (estado.arquivo || {}).nome,
                        emissor: estado.fatura.emissor, vencimento: estado.fatura.vencimento,
                        total: estado.fatura.total_fatura }
         };
@@ -299,6 +300,24 @@
         desenhar();
     }
 
+    // Compras do banco (Meu Pluggy): mesma revisão do PDF, direto no passo 3.
+    async function abrirBanco() {
+        abrir();
+        E.origem = 'banco'; E.passo = 3; E.carregandoBanco = true;
+        desenhar();
+        const r = await api('/api/pluggy/fila/revisao');
+        if (!E) return;
+        if (!r.ok) { fechar(false); aviso(r.mensagem || 'Não foi possível abrir as compras do banco.', 'info'); return; }
+        E.carregandoBanco = false;
+        E.fatura = r.fatura; E.mapeamento = r.mapeamento; E.mes = r.fatura.mes_fatura; E.arquivo = {};
+        E.linhas = montarLinhas(E.fatura, r.sugestoes, pessoas());
+        E.linhas.forEach(function (l) {
+            const x = r.extras[l.seq] || r.extras[String(l.seq)] || {};
+            l.fila_id = x.fila_id; l.mes_fatura = x.mes_fatura;
+        });
+        desenhar();
+    }
+
     function fechar(perguntar) {
         if (perguntar && E && E.passo === 3 && !global.confirm('Sair sem importar? O que você revisou será perdido.')) return;
         raiz.classList.remove('active');
@@ -306,10 +325,11 @@
     }
 
     function desenhar() {
-        const titulos = ['', '1. Escolha o PDF', '2. Cartões e mês', '3. Revise e importe'];
+        const banco = E.origem === 'banco';
+        const titulos = ['', '1. Escolha o PDF', '2. Cartões e mês', banco ? 'Revise e lance no Gofre' : '3. Revise e importe'];
         raiz.innerHTML =
             '<div class="imp-janela">' +
-            '<div class="imp-topo"><div><h2><svg class="ic ic-t"><use href="#i-file"/></svg>Importar fatura</h2><span class="imp-passo">' + titulos[E.passo] + '</span></div>' +
+            '<div class="imp-topo"><div><h2><svg class="ic ic-t"><use href="#i-file"/></svg>' + (banco ? 'Compras do banco' : 'Importar fatura') + '</h2><span class="imp-passo">' + titulos[E.passo] + '</span></div>' +
             '<div class="imp-botoes-topo"><button class="imp-x" data-acao="maximizar" title="Ampliar / reduzir"><svg class="ic"><use href="#i-expandir"/></svg></button>' +
             '<button class="imp-x" data-acao="fechar" title="Fechar"><svg class="ic"><use href="#i-x"/></svg></button></div></div>' +
             '<div class="imp-corpo" id="imp-corpo"></div></div>';
@@ -424,6 +444,8 @@
     }
 
     function corpoPasso3() {
+        if (E.carregandoBanco) { corpo().innerHTML = '<p class="imp-mudo" style="padding:24px">Buscando as compras novas do banco…</p>'; return; }
+        const banco = E.origem === 'banco';
         corpo().innerHTML =
             '<div class="imp-barra">' +
             '<div class="imp-filtros">' + [['todas', 'Todas'], ['importar', 'A importar'], ['naoval', 'Não validadas'], ['validadas', 'Validadas'],
@@ -436,8 +458,8 @@
             '<button class="imp-chip" data-acao="regras"><svg class="ic ic-t"><use href="#i-book"/></svg>Regras salvas</button></div>' +
             '<div class="imp-lista" id="imp-linhas"></div>' +
             '<div class="imp-rodape imp-fixo"><div id="imp-resumo"></div><div class="imp-acoes-fim">' +
-            '<button class="imp-btn" data-acao="voltar2">Voltar</button>' +
-            '<button class="imp-btn imp-primario" data-acao="confirmar" id="imp-confirmar">Importar</button></div></div>';
+            (banco ? '<button class="imp-btn" data-acao="fechar">Fechar</button>' : '<button class="imp-btn" data-acao="voltar2">Voltar</button>') +
+            '<button class="imp-btn imp-primario" data-acao="confirmar" id="imp-confirmar">' + (banco ? 'Lançar' : 'Importar') + '</button></div></div>';
         desenharLinhas();
         atualizarResumo();
     }
@@ -566,7 +588,8 @@
         el.innerHTML = '<b>' + r.importar + '</b> a importar · <b>' + moeda(r.total) + '</b> · <span class="imp-ok">' + r.validadas + ' validadas</span>' +
             (r.naoValidadas ? ' · ' + r.naoValidadas + ' por validar' : '') + ' · ' + r.ignoradas + ' ignoradas' +
             (r.pendentes ? ' · <span class="imp-alerta">' + r.pendentes + ' com pendência</span>' : '') +
-            '<div class="imp-mudo imp-peq">Total do PDF: ' + moeda(E.fatura.total_fatura) + (conf.ok ? ' (conferido <svg class="ic"><use href="#i-check"/></svg>)' : '') +
+            '<div class="imp-mudo imp-peq">' + (E.origem === 'banco' ? 'Compras novas do banco: ' + moeda(E.fatura.total_fatura) + '. Parceladas lançam as parcelas seguintes com a mesma classificação'
+                : 'Total do PDF: ' + moeda(E.fatura.total_fatura) + (conf.ok ? ' (conferido <svg class="ic"><use href="#i-check"/></svg>)' : '')) +
             (r.importar && r.naoValidadas ? ' · valide todas as linhas marcadas para poder importar' : '') + '</div>';
         const b = document.getElementById('imp-confirmar');
         if (b) b.disabled = !r.importar || r.pendentes > 0 || r.naoValidadas > 0;
@@ -788,11 +811,14 @@
     async function confirmar() {
         const r = resumo(E.linhas);
         if (!r.importar || r.pendentes || r.naoValidadas) return;
-        const texto = 'Importar ' + r.importar + ' lançamentos (' + moeda(r.total) + ') para ' + mesBR(E.mes) + '?\n\n' +
+        const banco = E.origem === 'banco';
+        const texto = (banco ? 'Lançar ' + r.importar + ' compras do banco (' + moeda(r.total) + '), cada uma na fatura do seu mês?'
+            : 'Importar ' + r.importar + ' lançamentos (' + moeda(r.total) + ') para ' + mesBR(E.mes) + '?') + '\n\n' +
             'Se algo ficar errado, é só apertar Ctrl+Z para desfazer tudo de uma vez.';
         if (!global.confirm(texto)) return;
         const botao = document.getElementById('imp-confirmar');
         botao.disabled = true; botao.textContent = 'Importando…';
+        const filaIds = E.linhas.filter(function (l) { return l.incluir; }).map(function (l) { return l.fila_id; });
         const res = await api('/api/importacao/confirmar', {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(montarPayload(E))
         });
@@ -801,10 +827,16 @@
             global.alert(res.mensagem || 'Não foi possível importar.');
             return;
         }
+        if (banco && res.compras) {      // lembra de onde veio cada compra (as próximas parcelas não voltam para a fila)
+            await api('/api/pluggy/fila/ligar', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pares: res.compras.map(function (c, i) { return { fila_id: filaIds[i], compra_id: c }; }) }) });
+        }
         fechar(false);
         if (global.recarregarDoServidor) await global.recarregarDoServidor();
+        if (banco && global.Bancos && global.Bancos.recarregar) global.Bancos.recarregar();
         aviso(res.linhas + ' lançamentos criados. Ctrl+Z desfaz tudo.', 'ok');
     }
 
     global.abrirImportacao = abrir;
+    global.abrirImportacaoBanco = abrirBanco;
 })(typeof window !== 'undefined' ? window : globalThis);
