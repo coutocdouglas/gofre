@@ -1,8 +1,13 @@
 """Rotas da tela Configurações > Bancos (/api/pluggy/...). O Client Secret nunca volta inteiro para a tela."""
 from flask import Blueprint, jsonify, request
 
+from datetime import datetime
+
 from . import config as cfg_mod
+from . import fila
 from .cliente import Cliente, ErroPluggy
+
+INTERVALO_AUTOMATICO = 60 * 60      # ao abrir o programa, no máximo uma busca por hora
 
 
 def resumo_contas(cliente, itens):
@@ -28,7 +33,7 @@ def resumo_contas(cliente, itens):
     return saida
 
 
-def criar_blueprint(pasta_config, fabrica_cliente=Cliente):
+def criar_blueprint(pasta_config, conectar=None, fabrica_cliente=Cliente):
     bp = Blueprint("pluggy", __name__, url_prefix="/api/pluggy")
 
     def estado_publico():
@@ -74,5 +79,75 @@ def criar_blueprint(pasta_config, fabrica_cliente=Cliente):
         msg = "Tudo certo: as chaves e os itens funcionam." if not com_erro else \
             "As chaves funcionam, mas %d item(ns) deram problema." % len(com_erro)
         return jsonify({"ok": not com_erro, "mensagem": msg, "itens": itens})
+
+    # ---------- sincronização e fila ----------
+    def _estado_fila(con):
+        itens = fila.listar(con)
+        return {"contagem": fila.contar(itens),
+                "ultima_sincronizacao": fila.ler_estado(con, "ultima_sincronizacao")}
+
+    @bp.route("/sincronizar", methods=["POST"])
+    def sincronizar():
+        corpo = request.get_json(silent=True) or {}
+        cfg = cfg_mod.carregar(pasta_config())
+        if not (cfg["client_id"] and cfg["client_secret"] and cfg["itens"]):
+            return jsonify({"ok": False, "erro": "nao_configurado", "mensagem": "Configure os bancos em Configurações › Bancos."})
+        with conectar() as con:
+            tentativa = fila.ler_estado(con, "ultima_tentativa")
+            if not corpo.get("forcar") and tentativa:
+                try:
+                    if (datetime.now() - datetime.fromisoformat(tentativa)).total_seconds() < INTERVALO_AUTOMATICO:
+                        return jsonify({"ok": True, "pulou": True, **_estado_fila(con)})
+                except ValueError:
+                    pass
+            try:
+                cliente = fabrica_cliente(cfg["client_id"], cfg["client_secret"])
+            except ErroPluggy as e:
+                return jsonify({"ok": False, "mensagem": str(e)})
+            resumo = fila.sincronizar(con, cliente, cfg["itens"])
+            con.commit()
+            erros = [i for i in resumo["itens"] if i["erro"]]
+            estado = _estado_fila(con)
+        c = estado["contagem"]
+        if erros:
+            msg = "; ".join("%s: %s" % (i["rotulo"], i["erro"]) for i in erros)
+        elif c["nova"]:
+            msg = "%d compra(s) nova(s) do banco para classificar." % c["nova"]
+        else:
+            msg = "Tudo em dia: nenhuma compra nova do banco."
+        return jsonify({"ok": not erros, "mensagem": msg, "resumo": resumo, **estado})
+
+    @bp.route("/fila", methods=["GET"])
+    def listar_fila():
+        with conectar() as con:
+            itens = fila.listar(con)
+            return jsonify({"itens": itens, "contagem": fila.contar(itens),
+                            "ultima_sincronizacao": fila.ler_estado(con, "ultima_sincronizacao")})
+
+    @bp.route("/fila/decidir", methods=["POST"])
+    def decidir():
+        corpo = request.get_json(silent=True) or {}
+        ids = [str(i) for i in corpo.get("ids") or []]
+        with conectar() as con:
+            fila.decidir(con, ids, "ignorada" if corpo.get("ignorar") else None)
+            con.commit()
+            return jsonify({"ok": True, **_estado_fila(con)})
+
+    @bp.route("/vinculos", methods=["GET"])
+    def listar_vinculos():
+        with conectar() as con:
+            cartoes = [dict(r) for r in con.execute("SELECT id, nome FROM cartoes ORDER BY nome")]
+            return jsonify({"contas": fila.vinculos(con), "cartoes": cartoes})
+
+    @bp.route("/vinculos", methods=["POST"])
+    def salvar_vinculo():
+        corpo = request.get_json(silent=True) or {}
+        with conectar() as con:
+            try:
+                fila.vincular(con, str(corpo.get("conta_id") or ""), corpo.get("cartao_id") or None)
+            except ValueError as e:
+                return jsonify({"ok": False, "mensagem": str(e)})
+            con.commit()
+            return jsonify({"ok": True, "contas": fila.vinculos(con)})
 
     return bp

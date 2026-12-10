@@ -152,7 +152,7 @@ def _cliente_http(appmod, servidor):
     from flask import Flask
     from bancos_pluggy.rotas import criar_blueprint
     mini = Flask("mini")
-    mini.register_blueprint(criar_blueprint(appmod.pasta_config, lambda i, s: Cliente(i, s, _requisitar=servidor)))
+    mini.register_blueprint(criar_blueprint(appmod.pasta_config, appmod.conectar, lambda i, s: Cliente(i, s, _requisitar=servidor)))
     return mini.test_client()
 
 

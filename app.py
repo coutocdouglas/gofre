@@ -520,6 +520,10 @@ def inicializar_db():
             )
         """)
 
+        # TABELAS: Bancos pelo Meu Pluggy (vínculo conta->cartão e fila de compras para classificar)
+        from bancos_pluggy.fila import criar_tabelas as _criar_tabelas_bancos
+        _criar_tabelas_bancos(cur)
+
         # Habilita chaves estrangeiras (integridade referencial — impede lixo no banco)
         cur.execute("PRAGMA foreign_keys = ON")
 
@@ -954,7 +958,7 @@ app.register_blueprint(_criar_bp_ia(pasta_config))
 # ============================================================
 from bancos_pluggy.rotas import criar_blueprint as _criar_bp_pluggy  # noqa: E402
 
-app.register_blueprint(_criar_bp_pluggy(pasta_config))
+app.register_blueprint(_criar_bp_pluggy(pasta_config, conectar))
 
 
 # ============================================================

@@ -1,6 +1,6 @@
 # Gofre: plano de atualização
 
-Versão atual no `app.py`: 2.8.2. Marque `[x]` ao concluir cada item.
+Versão atual no `app.py`: 2.8.5. Marque `[x]` ao concluir cada item.
 
 ## Objetivo
 Manter o programa instalável, de uso pessoal, com login e dados sincronizados entre computadores, 100% gratuito.
@@ -31,35 +31,67 @@ Complexidade baixa (Claude Sonnet 5.5). Depende da etapa 1.
 Gratuito só para uso pessoal, até 5 conexões. Atualiza a cada 24 h (não é tempo real). Autorização vale 1 ano.
 
 ### 3A: teste com cada banco
-Complexidade baixa a média (Claude Sonnet 5.5). Não altera o Gofre nem o banco de dados, e não depende das etapas 1 e 2.
+**Status (2026-12-10): concluída.** Os valores conferidos com o app de cada banco bateram (saldo, fatura e última compra). Complexidade baixa a média (Claude Sonnet 5.5). Não altera o Gofre nem o banco de dados, e não depende das etapas 1 e 2.
 
-- [ ] Criar conta em meu.pluggy.ai e conectar Inter e XP (Douglas)
-- [ ] Criar a aplicação em dashboard.pluggy.ai e vincular as contas pelo conector MeuPluggy (Douglas)
-- [ ] Script de teste, somente leitura, que mostra o que chega de cada banco
-- [ ] Comparar com o app de cada banco (Douglas)
+- [x] Criar conta em meu.pluggy.ai e conectar Inter e XP (Douglas)
+- [x] Criar a aplicação em dashboard.pluggy.ai e vincular as contas pelo conector MeuPluggy (Douglas). Os itens ficaram na aplicação "Pluggy Demo App" (a aplicação "Gofre" não tem itens: use sempre o Client ID da aplicação que tem os itens)
+- [x] Script de teste, somente leitura, que mostra o que chega de cada banco (`teste_pluggy.py`; lê `%APPDATA%\Financeiro\pluggy.json`; usa o endpoint `/v2/transactions`, com paginação por cursor)
+- [x] Comparar com o app de cada banco (Douglas): saldo, última fatura e uma compra recente (tudo certo em 2026-12-10)
+
+Resultado do teste de 2026-12-10 (dados reais, só leitura):
 
 | Item | Inter | XP |
 |---|---|---|
-| Saldo da conta | | |
-| Movimentações (Pix, TED, pagamentos) | | |
-| Total da última fatura | | |
-| Vencimento da fatura | | |
-| Compras da fatura aberta | | |
-| Parcelas (ex.: 3/10) | | |
-| Atraso até uma compra aparecer | | |
+| Saldo da conta | Sim (conta corrente) | Sim, mas são 2 contas correntes, com saldos quase zerados |
+| Movimentações (Pix, TED, pagamentos) | Sim: 33 em 60 dias, até o dia anterior (Pix, pagamento de fatura, débito, cashback) | Poucas e antigas (4 e 7 em 60 dias; a mais recente com cerca de 1 mês) |
+| Total da última fatura | Sim | Sim |
+| Vencimento da fatura | Sim | Sim |
+| Faturas anteriores | Sim (12 retornadas) | Sim (13 retornadas) |
+| Compras da fatura aberta | Sim (50 em 60 dias) | Sim (102 em 60 dias, inclusive do próprio dia) |
+| Parcelas (ex.: 3/10) | Sim, com número; as parcelas futuras já vêm projetadas, datadas em cada mês (até 09/2027) | Sim, com número (ex.: 1/2, 1/10) |
+| Limite e disponível do cartão | Sim | Sim |
+| Dia de fechamento da fatura | **Não vem** | **Não vem** |
+| Atraso até uma compra aparecer | A conferir no app (atualização a cada 24 h) | Compras do próprio dia já apareciam |
 
-- [ ] Decidir, banco por banco, o que será importado
+Conferência: o pagamento de fatura na conta bate com o total da fatura anterior nos dois bancos (Inter R$ 1.780,94; XP R$ 3.128,03). Isso mostra que o pagamento de fatura pode apenas marcar a fatura como paga, sem contar o gasto duas vezes.
+
+Observações para a 3B:
+- Sem o dia de fechamento, usar o dia cadastrado no cartão do Gofre quando a fatura não vier pronta do banco.
+- As parcelas futuras projetadas não devem entrar como gasto do mês atual: importar só pela data real da compra ou pela fatura em que caem.
+- A XP tem 2 contas correntes e 1 cartão; o valor principal da XP está no cartão.
+- As atualizações do Meu Pluggy são a cada 24 h e não podem ser forçadas.
+- Cada cartão e cada conta são identificados pelo `id` da conta na Pluggy; guardar esse `id` para evitar lançamentos duplicados.
+
+**Decidido em 2026-12-10: o que será importado**
+- [x] Cartão do Inter (Platinum) e cartão da XP (Visa Infinite): compras, parcelas, faturas e vencimentos
+- [x] Conta do Inter: só Pix e pagamentos (para o fluxo de caixa), sem cashbacks nem créditos internos, para revisar antes
+- [x] Contas da XP: não importar movimentações por enquanto (saldo quase zerado e poucas movimentações); revisar depois
+- [x] Tudo passa pela tela de revisão antes de gravar (3B)
+- [x] Compras do banco que já estão no Gofre ficam marcadas como "já lançada" e ocultas, com filtro para vê-las
+- [x] Busca ao abrir o programa e pelo botão "Atualizar agora"
+
+**Regras do Meu Pluggy (guia oficial, conferido em 2026-12-10)**
+- Uso gratuito e só pessoal (sem uso comercial); não depende do período de teste da conta no painel.
+- Até 5 conexões; atualização a cada 24 h; autorização vale 1 ano (depois lê vazio e o item mostra `USER_AUTHORIZATION_EXPIRED`; renovar repetindo Connect Account com MeuPluggy, e o itemId pode mudar).
+- Não existe listagem de itens para contas do Meu Pluggy: guardar os itemId.
 
 ### 3B: implementação no programa
 Complexidade alta (Claude Opus 5.5). Começa só depois de aprovado o resultado do teste.
 
-- [ ] Importar para uma tela de revisão antes de gravar, com categoria sugerida
-- [ ] Guardar no banco de dados os lançamentos pendentes de classificação
-- [ ] Fatura: usar a do banco quando vier; senão, calcular pelo dia de fechamento do cartão
+**Andamento (2026-12-10): partes 1 e 2 de 4 prontas no `main`, sem versão nova publicada.**
+- Parte 1, conexão: módulo `bancos_pluggy/` (só leitura). Tela Configurações › Bancos para colar Client ID, Client Secret e os itens, com botão Testar. As chaves ficam em `pluggy.json`, só no computador e fora do repositório.
+- Parte 2, fila: cada cartão do banco é vinculado a um cartão do Gofre (automático quando o nome não deixa dúvida). As compras ficam na fila "para classificar" (tabela `bancos_fila`). O Gofre busca ao abrir (no máximo uma vez por hora) e pelo botão "Atualizar agora", e avisa se houver compra nova. Compras já lançadas (à mão, Telegram ou PDF) ficam ocultas como "já lançada": mesmo cartão, mesmo valor e até 3 dias de diferença. Há um filtro para vê-las. Parcelas da mesma compra aparecem uma vez só; as parcelas futuras projetadas e os lançamentos futuros ficam de fora; uma compra "pendente" que vira lançada não duplica. Ao desfazer uma importação, a compra volta para a fila.
+- Parte 3, próxima: tela de revisão (categoria sugerida, divisão por pessoa), gravando pelo mesmo caminho da importação de PDF, com histórico e desfazer.
+- Parte 4: pagamento de fatura, total e vencimento conferidos com o banco, Pix e pagamentos da conta do Inter, e aviso antes de a autorização vencer.
+
+- [ ] Importar para uma tela de revisão antes de gravar, com categoria sugerida (parte 3)
+- [x] Guardar no banco de dados os lançamentos pendentes de classificação
+- [ ] Fatura: usar a do banco quando vier; senão, calcular pelo dia de fechamento do cartão (o cálculo pelo fechamento já está feito; falta conferir com a fatura do banco)
 - [ ] Pagamento de fatura apenas marca como paga (não conta o gasto duas vezes)
-- [ ] Evitar duplicar lançamentos manuais, do Telegram e de PDF
-- [ ] Mostrar saldo da conta e data da última atualização
+- [x] Evitar duplicar lançamentos manuais, do Telegram e de PDF
+- [ ] Mostrar saldo da conta e data da última atualização (já aparecem em Configurações › Bancos; falta levar ao Dashboard)
 - [ ] Avisar antes de a autorização vencer
+- [ ] Conta do Inter: importar Pix e pagamentos (parte 4)
 
 ### 3C: janelas do Windows (pendências e resumo do mês)
 Complexidade média (Claude Sonnet 5.5). Prévia aprovada. O resumo funciona com os dados atuais e pode vir antes da 3B; as pendências dependem da 3B.

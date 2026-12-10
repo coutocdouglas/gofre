@@ -18,3 +18,18 @@ test('tipo de conta em português', () => {
 test('texto vindo da Pluggy é escapado na tela', () => {
     assert.strictEqual(P.esc('<b>"x"</b>'), '&lt;b&gt;&quot;x&quot;&lt;/b&gt;');
 });
+test('data e hora da última atualização', () => {
+    assert.strictEqual(P.dataHora('2026-12-10T18:05:00'), '10/12 às 18:05');
+    assert.strictEqual(P.dataHora(null), 'nunca');
+});
+test('situação e parcela em português', () => {
+    assert.strictEqual(P.situacao('ja_existe'), 'Já lançada');
+    assert.strictEqual(P.parcela({ total_parcelas: 3, parcela_atual: 2 }), ' · 2/3');
+    assert.strictEqual(P.parcela({ total_parcelas: 1, parcela_atual: 1 }), '');
+});
+test('aviso ao abrir só quando há compra nova', () => {
+    assert.strictEqual(P.avisoAbertura({ contagem: { nova: 0 } }), '');
+    assert.strictEqual(P.avisoAbertura({ ok: false, erro: 'nao_configurado' }), '');
+    assert.strictEqual(P.avisoAbertura({ contagem: { nova: 1 } }), '1 compra nova do banco para classificar.');
+    assert.strictEqual(P.avisoAbertura({ contagem: { nova: 4 } }), '4 compras novas do banco para classificar.');
+});

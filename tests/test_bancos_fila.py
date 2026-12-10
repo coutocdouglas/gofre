@@ -1,0 +1,229 @@
+"""Fila de compras do banco: agrupamento de parcelas, 'já existe', ignorar e vínculo com cartões. Dados fictícios."""
+import json
+from datetime import date
+
+import pytest
+
+from bancos_pluggy import fila
+
+HOJE = date(2026, 3, 20)
+CONTA = "conta-cartao-1"
+
+
+def tx(i, valor, data, desc="LOJA TESTE", tipo="DEBIT", parcela=None, total=None, compra=None, status="POSTED"):
+    t = {"id": i, "amount": valor, "date": data + "T12:00:00.000Z", "description": desc, "type": tipo, "status": status}
+    if total:
+        t["creditCardMetadata"] = {"installmentNumber": parcela, "totalInstallments": total,
+                                   "purchaseDate": (compra or data) + "T00:00:00.000Z"}
+    return t
+
+
+class ClienteFalso:
+    def __init__(self, transacoes, contas=None, erro=None):
+        self._tx, self.erro = transacoes, erro
+        self._contas = contas or [{"id": CONTA, "name": "CARTAO FICTICIO", "type": "CREDIT", "balance": 500,
+                                   "creditData": {"creditLimit": 3000, "availableCreditLimit": 2500,
+                                                  "balanceDueDate": "2026-04-10T00:00:00.000Z"}},
+                                  {"id": "conta-corrente", "name": "CONTA FICTICIA", "type": "BANK", "balance": 80}]
+        self.desde = None
+
+    def contas(self, item_id):
+        if self.erro:
+            raise self.erro
+        return self._contas
+
+    def transacoes(self, conta_id, desde):
+        self.desde = desde
+        return self._tx
+
+
+@pytest.fixture()
+def con(appmod):
+    c = appmod.conectar()
+    c.execute("INSERT INTO cartoes (id, nome, vencimento, cor, fechamento) VALUES ('car_1', 'Banco Ficticio', '10', '#000', '3')")
+    c.execute("INSERT INTO cartoes (id, nome, vencimento, cor, fechamento) VALUES ('car_2', 'Outro', '15', '#000', '8')")
+    c.commit()
+    yield c
+    c.close()
+
+
+ITENS = [{"id": "11111111-2222-3333-4444-555555555555", "rotulo": "Banco Ficticio"}]
+
+
+def sinc(con, transacoes, **kw):
+    r = fila.sincronizar(con, ClienteFalso(transacoes, **kw), ITENS, hoje=HOJE, agora="2026-03-20T10:00:00")
+    con.commit()
+    return r
+
+
+def lancar(con, id_, valor, data, cartao="car_1", parcela=1, total=1, pai=None):
+    con.execute("INSERT INTO faturas (id, id_compra_pai, cartao_id, desc, data_compra, mes_fatura, valor_parcela, "
+                "parcela_atual, total_parcelas) VALUES (?,?,?,?,?,?,?,?,?)",
+                (id_, pai or "cp_" + id_, cartao, "Lançada", data, "2026-03", valor, parcela, total))
+    con.commit()
+
+
+# ---------- leitura ----------
+def test_vinculo_automatico_pelo_nome_do_banco(con):
+    sinc(con, [])
+    contas = {c["conta_id"]: c for c in fila.vinculos(con)}
+    assert contas[CONTA]["cartao_id"] == "car_1"
+    assert contas["conta-corrente"]["cartao_id"] is None          # conta corrente nunca vira cartão
+    assert contas[CONTA]["disponivel"] == 2500 and contas[CONTA]["vencimento"] == "2026-04-10"
+
+
+def test_sem_vinculo_automatico_quando_ha_duvida(con):
+    con.execute("INSERT INTO cartoes (id, nome, vencimento, cor) VALUES ('car_3', 'Ficticio Black', '1', '#000')")
+    con.commit()
+    sinc(con, [tx("t1", 50, "2026-03-15")])
+    assert fila.vinculos(con)[0]["cartao_id"] is None
+    assert fila.listar(con, HOJE) == []                           # sem cartão vinculado não aparece
+
+
+def test_so_compras_entram(con):
+    sinc(con, [tx("t1", 50, "2026-03-15"), tx("t2", -900, "2026-03-10", "PAGAMENTO FATURA", tipo="CREDIT"),
+               tx("t3", -20, "2026-03-11", "ESTORNO", tipo="CREDIT")])
+    itens = fila.listar(con, HOJE)
+    assert [i["descricao"] for i in itens] == ["LOJA TESTE"]
+    assert itens[0]["situacao"] == "nova" and itens[0]["valor"] == 50
+
+
+def test_parcelas_viram_uma_compra_so(con):
+    sinc(con, [tx("p1", 100, "2026-03-05", "TV", parcela=1, total=3, compra="2026-03-05"),
+               tx("p2", 100, "2026-04-05", "TV", parcela=2, total=3, compra="2026-03-05"),
+               tx("p3", 100, "2026-05-05", "TV", parcela=3, total=3, compra="2026-03-05")])
+    itens = fila.listar(con, HOJE)
+    assert len(itens) == 1
+    i = itens[0]
+    assert (i["parcela_atual"], i["total_parcelas"], i["valor"]) == (1, 3, 100)
+    assert i["mes_fatura"] == "2026-04"                           # dia 5 >= fechamento 3 -> mês seguinte
+
+
+def test_parcela_antiga_entra_pela_parcela_mais_baixa_vista(con):
+    sinc(con, [tx("q4", 40, "2026-03-03", "CURSO", parcela=4, total=6, compra="2025-12-01"),
+               tx("q5", 40, "2026-04-03", "CURSO", parcela=5, total=6, compra="2025-12-01")])
+    i = fila.listar(con, HOJE)[0]
+    assert (i["parcela_atual"], i["data"]) == (4, "2025-12-01")
+    assert i["mes_fatura"] == "2026-03"                           # 2025-12 + 3 parcelas
+
+
+def test_compra_futura_avulsa_fica_fora(con):
+    sinc(con, [tx("f1", 30, "2026-04-02")])
+    assert fila.listar(con, HOJE) == []
+
+
+def test_buscar_de_novo_nao_duplica(con):
+    sinc(con, [tx("t1", 50, "2026-03-15")])
+    sinc(con, [tx("t1", 50, "2026-03-15")])
+    assert len(fila.listar(con, HOJE)) == 1
+
+
+def test_pendente_que_vira_lancada_nao_duplica(con):
+    sinc(con, [tx("pend", 50, "2026-03-15", status="PENDING")])
+    sinc(con, [tx("final", 50, "2026-03-15")])
+    itens = fila.listar(con, HOJE)
+    assert len(itens) == 1 and itens[0]["pendente"] == 0
+
+
+def test_segunda_busca_relê_alguns_dias_para_tras(con):
+    sinc(con, [])
+    cli = ClienteFalso([])
+    fila.sincronizar(con, cli, ITENS, hoje=HOJE)
+    assert cli.desde == "2026-03-10"
+
+
+def test_erro_num_banco_nao_marca_como_atualizado(con):
+    r = sinc(con, [], erro=RuntimeError("Falha fictícia"))
+    assert r["itens"][0]["erro"] == "Falha fictícia"
+    assert fila.ler_estado(con, "ultima_sincronizacao") is None
+
+
+# ---------- já existe ----------
+def test_ja_existe_com_margem_de_dias(con):
+    lancar(con, "f1", 50, "2026-03-13")
+    sinc(con, [tx("t1", 50, "2026-03-15")])
+    i = fila.listar(con, HOJE)[0]
+    assert i["situacao"] == "ja_existe" and i["existente"]["data_compra"] == "2026-03-13"
+
+
+def test_nao_confunde_outro_cartao_valor_ou_data(con):
+    lancar(con, "a", 50, "2026-03-15", cartao="car_2")
+    lancar(con, "b", 51, "2026-03-15")
+    lancar(con, "c", 50, "2026-03-01")
+    sinc(con, [tx("t1", 50, "2026-03-15")])
+    assert fila.listar(con, HOJE)[0]["situacao"] == "nova"
+
+
+def test_duas_compras_iguais_e_uma_lancada(con):
+    lancar(con, "f1", 8.5, "2026-03-15")
+    sinc(con, [tx("c1", 8.5, "2026-03-15", "CAFE"), tx("c2", 8.5, "2026-03-15", "CAFE")])
+    assert sorted(i["situacao"] for i in fila.listar(con, HOJE)) == ["ja_existe", "nova"]
+
+
+def test_parcelada_ja_lancada_no_gofre(con):
+    for p in (1, 2, 3):
+        lancar(con, "tv%d" % p, 100, "2026-03-05", parcela=p, total=3, pai="cp_tv")
+    sinc(con, [tx("p1", 100, "2026-03-05", "TV", parcela=1, total=3), tx("p2", 100, "2026-04-05", "TV", parcela=2, total=3, compra="2026-03-05")])
+    assert [i["situacao"] for i in fila.listar(con, HOJE)] == ["ja_existe"]
+
+
+def test_desfazer_a_importacao_devolve_para_a_fila(con):
+    sinc(con, [tx("t1", 50, "2026-03-15")])
+    item = fila.listar(con, HOJE)[0]
+    lancar(con, "nova1", 50, "2026-03-15")
+    fila.ligar_compra(con, item["id"], "cp_nova1")
+    assert fila.listar(con, HOJE)[0]["situacao"] == "importada"
+    con.execute("DELETE FROM faturas WHERE id = 'nova1'")         # Ctrl+Z
+    assert fila.listar(con, HOJE)[0]["situacao"] == "nova"
+
+
+# ---------- decisões e vínculos ----------
+def test_ignorar_e_voltar(con):
+    sinc(con, [tx("t1", 50, "2026-03-15")])
+    i = fila.listar(con, HOJE)[0]["id"]
+    fila.decidir(con, [i], "ignorada")
+    assert fila.contar(fila.listar(con, HOJE))["ignorada"] == 1
+    fila.decidir(con, [i], None)
+    assert fila.contar(fila.listar(con, HOJE))["nova"] == 1
+
+
+def test_vincular_troca_e_nao_repete_cartao(con):
+    sinc(con, [])
+    fila.vincular(con, CONTA, "car_2")
+    assert fila.vinculos(con)[0]["cartao_id"] == "car_2"
+    with pytest.raises(ValueError):
+        fila.vincular(con, CONTA, "nao-existe")
+    with pytest.raises(ValueError):
+        fila.vincular(con, "conta-inexistente", "car_1")
+
+
+# ---------- rotas ----------
+def _http(appmod, cliente):
+    from flask import Flask
+    from bancos_pluggy.rotas import criar_blueprint
+    mini = Flask("mini")
+    mini.register_blueprint(criar_blueprint(appmod.pasta_config, appmod.conectar, lambda i, s: cliente))
+    return mini.test_client()
+
+
+def test_rota_sincronizar_sem_configuracao(appmod, con):
+    r = _http(appmod, ClienteFalso([])).post("/api/pluggy/sincronizar", json={}).get_json()
+    assert r["ok"] is False and r["erro"] == "nao_configurado"
+
+
+def test_rota_sincronizar_e_listar(appmod, con):
+    from bancos_pluggy import config as cfg_mod
+    cfg_mod.salvar(appmod.pasta_config(), {"client_id": "a", "client_secret": "b", "itens": ITENS})
+    http = _http(appmod, ClienteFalso([tx("t1", 50, date.today().isoformat())]))
+    r = http.post("/api/pluggy/sincronizar", json={"forcar": True}).get_json()
+    assert r["ok"] and r["contagem"]["nova"] == 1
+    again = http.post("/api/pluggy/sincronizar", json={}).get_json()
+    assert again.get("pulou") is True                             # ao abrir de novo logo em seguida, não busca
+    lista = http.get("/api/pluggy/fila").get_json()
+    assert lista["itens"][0]["cartao_nome"] == "Banco Ficticio"
+    r = http.post("/api/pluggy/fila/decidir", json={"ids": [lista["itens"][0]["id"]], "ignorar": True}).get_json()
+    assert r["contagem"]["ignorada"] == 1
+    v = http.get("/api/pluggy/vinculos").get_json()
+    assert {c["nome"] for c in v["cartoes"]} == {"Banco Ficticio", "Outro"}
+    r = http.post("/api/pluggy/vinculos", json={"conta_id": CONTA, "cartao_id": ""}).get_json()
+    assert r["ok"] and http.get("/api/pluggy/fila").get_json()["itens"] == []
