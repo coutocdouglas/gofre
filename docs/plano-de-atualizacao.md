@@ -1,6 +1,6 @@
 # Gofre: plano de atualização
 
-Versão atual no `app.py`: 2.8.5. Marque `[x]` ao concluir cada item.
+Versão atual no `app.py`: 2.8.6. Marque `[x]` ao concluir cada item.
 
 ## Objetivo
 Manter o programa instalável, de uso pessoal, com login e dados sincronizados entre computadores, 100% gratuito.
@@ -78,7 +78,7 @@ Observações para a 3B:
 ### 3B: implementação no programa
 Complexidade alta (Claude Opus 5.5). Começa só depois de aprovado o resultado do teste.
 
-**Andamento (2026-12-10): partes 1, 2 e 3 de 4 prontas no `main`, sem versão nova publicada.**
+**Andamento (2026-12-10): partes 1, 2 e 3 de 4 publicadas na versão 2.8.6.**
 - Parte 1, conexão: módulo `bancos_pluggy/` (só leitura). Tela Configurações › Bancos para colar Client ID, Client Secret e os itens, com botão Testar. As chaves ficam em `pluggy.json`, só no computador e fora do repositório.
 - Parte 2, fila: cada cartão do banco é vinculado a um cartão do Gofre (automático quando o nome não deixa dúvida). As compras ficam na fila "para classificar" (tabela `bancos_fila`). O Gofre busca ao abrir (no máximo uma vez por hora) e pelo botão "Atualizar agora", e avisa se houver compra nova. Compras já lançadas (à mão, Telegram ou PDF) ficam ocultas como "já lançada": mesmo cartão, mesmo valor e até 3 dias de diferença. Há um filtro para vê-las. Parcelas da mesma compra aparecem uma vez só; as parcelas futuras projetadas e os lançamentos futuros ficam de fora; uma compra "pendente" que vira lançada não duplica. Ao desfazer uma importação, a compra volta para a fila.
 - Parte 3, revisão: botão "Revisar e lançar" (e o aviso ao abrir) leva à mesma janela da importação de PDF, com nome e categoria sugeridos pelas regras aprendidas, divisão por pessoa e validação. Cada compra cai na fatura do seu mês. **Compra parcelada lança a parcela atual e todas as seguintes, com a mesma categoria, subcategoria e divisão** ("Esta e as seguintes", que pode ser trocado para "Só esta"); quando o banco mandar as próximas parcelas, elas já aparecem como importadas. Grava pelo mesmo caminho do PDF: Ctrl+Z desfaz e a compra volta para a fila.
