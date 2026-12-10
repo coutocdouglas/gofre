@@ -990,7 +990,7 @@ def iniciar_bot_telegram():
 # ============================================================
 # Aparência (tema, cor de destaque, tamanho). Fica em arquivo próprio ao lado da pasta 'memoria',
 # não no banco: assim não entra no histórico de desfazer e não mexe nos seus dados.
-APP_VERSAO = "2.8.3"
+APP_VERSAO = "2.8.4"
 PALETAS_CLARAS = ("claro", "areia", "mar", "menta")      # só para ler o arquivo das versões antigas
 APARENCIA_PADRAO = {"modo": "auto", "fundo": "nevoa", "status": "sobria", "densidade": "normal", "vidro": "on"}
 APARENCIA_VALORES = {"modo": ("claro", "escuro", "auto"),
@@ -1197,7 +1197,40 @@ def _pastas_de_busca_fontes():
     for var, sub in (("LOCALAPPDATA", r"Microsoft\Windows\Fonts"), ("WINDIR", "Fonts")):
         if os.environ.get(var):
             pastas.append(os.path.join(os.environ[var], *sub.split("\\")))
-    return pastas
+    return pastas + _pastas_fontes_nos_discos()
+
+
+def _pastas_fontes_nos_discos():
+    """Windows: pastas chamadas 'Fontes' ou 'Fonts' na raiz de cada disco fixo (C:, D:, F:...) e dentro das pastas
+    da raiz (ex.: F:\\Trabalho\\FONTES). Ignora discos de rede e removíveis."""
+    if os.name != "nt":
+        return []
+    nomes = {"fontes", "fonte", "fonts"}
+    achadas = []
+    try:
+        import ctypes
+        tipo = ctypes.windll.kernel32.GetDriveTypeW
+    except Exception:
+        return []
+    for letra in "CDEFGHIJKLMNOPQRSTUVWXYZ":
+        raiz = letra + ":\\"
+        try:
+            if tipo(raiz) != 3 or not os.path.isdir(raiz):     # 3 = disco fixo
+                continue
+            for n1 in os.listdir(raiz):
+                c1 = os.path.join(raiz, n1)
+                if n1.lower() in ("windows", "program files", "program files (x86)", "$recycle.bin", "system volume information") or not os.path.isdir(c1):
+                    continue
+                if n1.lower() in nomes:
+                    achadas.append(c1)
+                    continue
+                try:
+                    achadas += [os.path.join(c1, n2) for n2 in os.listdir(c1) if n2.lower() in nomes and os.path.isdir(os.path.join(c1, n2))]
+                except OSError:
+                    pass
+        except OSError:
+            continue
+    return achadas
 
 
 def importar_fontes_pessoais(pastas=None, profundidade=4, limite=30000):

@@ -209,8 +209,9 @@ header.topo .busca-resultados { left: 0; right: auto; }
 .btn-novo { height: 38px; padding: 0 18px; border-radius: 12px; background: var(--btn-forte); color: var(--btn-forte-tx); border: 0; font: 600 13px var(--fonte); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .btn-novo .ic { width: 16px; height: 16px; }
 
-/* desfazer / refazer: no vazio do menu esquerdo */
-.hist-btns { left: 34px; bottom: 104px; width: 196px; gap: 6px; }
+/* desfazer / refazer: dentro do menu esquerdo, acima do rodapé (acompanha o tamanho da janela e a escala do Windows) */
+.menu-esq .hist-btns { position: static; margin: auto 0 12px; display: flex; gap: 6px; width: auto; z-index: auto; }
+.menu-esq .menu-rodape { margin-top: 0; }
 .hist-btns .hist-btn { flex: 1; padding: 6px 8px; font-size: 12px; justify-content: center; }
 
 /* ── Dashboard (Main.dc.html) ───────────────────────────────── */
@@ -413,7 +414,9 @@ header.topo .busca-resultados { left: 0; right: auto; }
   .menu-esq { padding: 14px 8px; }
   .menu-esq .marca { font-size: 0; padding: 0; height: 0; }
   .menu-esq .action-buttons .btn-action { font-size: 0; justify-content: center; padding: 0; gap: 0; }
-  .menu-rodape, .hist-btns { display: none; }
+  .menu-rodape { display: none; }
+  .menu-esq .hist-btns { flex-direction: column; }
+  .menu-esq .hist-btns .hist-btn { font-size: 0; gap: 0; padding: 8px 0; }
   .corpo:has(> .sidebar.active) { grid-template-columns: minmax(0, 1fr) 340px; }
 }
 
@@ -579,7 +582,8 @@ header.topo .busca-resultados { left: 0; right: auto; }
 :root[data-theme="light"] #modal-lancamento { background: rgba(236,233,228,.5); }
 
 /* Ajustes de fidelidade ao desenho (docs/design) */
-header.topo .busca-area { flex: 0 1 300px; min-width: 240px; }
+header.topo .busca-area { flex: 0 1 300px; min-width: 150px; }
+header.topo .pilula, header.topo .btn-novo { white-space: nowrap; flex: none; }
 .dc .resumo .r-tit { white-space: nowrap; }
 .dc .resumo > .row:first-child { flex-wrap: wrap; row-gap: 6px; }
 .dc .resumo .r-chips .chip, .dc .resumo .r-chips button { white-space: nowrap; }

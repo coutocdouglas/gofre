@@ -186,10 +186,8 @@
         if (c.fixos.length) { l += secao('Contas fixas', c.fixos.length, q(c.fixos)); l += c.fixos.map(i => linha(i, iconeFixo(i.nome), 0, "togglePagoGasto('" + i.id + "')")).join(''); }
         if (c.cartoes.length) { l += secao('Cartões', c.cartoes.length, q(c.cartoes)); l += c.cartoes.map(i => linha(i, IC.card, 0, "togglePagoFatura('" + i.id + "','" + ym + "')")).join(''); }
         if (c.pontuais.length) {
-            const tot = c.pontuais.reduce((s, i) => s + i.valor, 0), todos = c.pontuais.every(i => i.pago), feitos = q(c.pontuais);
-            const agg = { nome: 'Gastos pontuais', valor: tot, pago: todos };
-            l += secao('Outros do mês', 1, todos ? 1 : 0);
-            l += linha(agg, IC.sacola, 0, "Dashboard.marcarPontuais(" + (!todos) + ")", { texto: c.pontuais.length + (c.pontuais.length === 1 ? ' lançamento' : ' lançamentos') + ' · ' + (todos ? 'pago' : feitos + ' pagos'), nivel: todos ? 'ok' : 'mu' });
+            l += secao('Outros do mês', c.pontuais.length, q(c.pontuais));
+            l += c.pontuais.map(i => linha(i, IC.sacola, 0, "togglePagoGasto('" + i.id + "')")).join('');
         }
         if (c.devem.length) {
             l += secao('Dívidas de outros', c.devem.length, c.devem.filter(i => i.pago).length);
