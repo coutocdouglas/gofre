@@ -1,6 +1,6 @@
 # Gofre: plano de atualização
 
-Versão atual no `app.py`: 2.7.0. Marque `[x]` ao concluir cada item.
+Versão atual no `app.py`: 2.8.0. Marque `[x]` ao concluir cada item.
 
 ## Objetivo
 Manter o programa instalável, de uso pessoal, com login e dados sincronizados entre computadores, 100% gratuito.
@@ -145,13 +145,14 @@ Especificação resumida: `docs/redesign.md`.
 
 **Visual**
 - [x] Painéis de vidro translúcido sobre fundos em tons de cinza, espaçamento de 20 px (`static/css/visual.css`)
-- [ ] Grade de 12 colunas dentro de cada tela (na migração das telas)
+- [ ] Grade de 12 colunas dentro de cada tela (feito: Dashboard; falta o resto, na migração das telas)
 - [x] Tema claro, escuro e automático (o automático segue o Windows e troca sozinho)
-- [x] Fundos escolhidos em Configs › Aparência (Névoa, Pedra, Grafite e Linho, claro e escuro)
+- [x] Fundos escolhidos em Configs › Aparência: as 4 imagens do desenho (Névoa, Montanha, Ondas e Pétalas, claro e escuro, em `static/bg/`)
 - [x] Base da tipografia: números em serifa de peso médio (cartões e mês), rótulos em caixa alta pequena em mono
 - [ ] Números escritos direto no JavaScript das telas (ex.: Dashboard) ainda em negrito sem serifa: ajustar na migração de cada tela
-- [ ] Barra de dias do mês no painel "Disponível para gastar", com o dia de hoje em destaque
-- [ ] Ícones próprios em dois tons na barra de resumo (casa, prédio, raio, wifi, haltere, cartão, sacola, carteira, pessoas)
+- [x] Barra de dias do mês no painel "Disponível para gastar", com o dia de hoje em destaque (Dashboard)
+- [ ] Ícones próprios em dois tons na barra de resumo (feitos: casa, cartão, sacola, pessoa; falta prédio, raio, wifi, haltere e carteira por tipo de conta)
+- [x] Moldura do desenho (menu esquerdo com "Gofre" em serifa, topo com mês, busca, pontos de atenção, olho e "Novo lançamento", painel direito de 4 colunas) em todas as telas
 - [x] Menu lateral esquerdo com filete de destaque no item ativo, com ícones em dois tons; em telas estreitas fica só com os ícones
 - [ ] Janelas do Windows (3C) no mesmo estilo
 
@@ -181,15 +182,15 @@ Especificação resumida: `docs/redesign.md`.
 - Menu esquerdo: com ícones em dois tons
 
 **Próximo: migrar as telas, uma por vez (Sonnet 5.5)**
-- [ ] Dashboard (barra de dias, ícones da barra de resumo, números em serifa)
-- [ ] Relatórios
-- [ ] Orçamento
-- [ ] Entradas
-- [ ] Cartão
-- [ ] Pontuais
-- [ ] Fixos
-- [ ] Configs (incluindo a Aparência em página inteira, como no desenho)
-- [ ] Modal de Novo lançamento
+- [x] Dashboard (fiel ao desenho: hero com barra de dias, gasto acumulado, orçamento, pontos de atenção, assistente e resumo do mês; falta só o botão de microfone do assistente e os ícones por tipo de conta)
+- [x] Relatórios (visão geral do desenho; Comparar meses, Fechar mês e Análise com IA continuam como links)
+- [x] Orçamento (organizador do mês com sugestões da média de 3 meses, orçamento deste mês e painel "Definir valores"; a "Meta de poupança" fica para a 4D)
+- [x] Entradas (cartão de total, tabela de lançamentos com valor editável, regras recorrentes e painel "Nova entrada")
+- [x] Cartão (cartões em abas, fatura em destaque, compras com ações por linha, próximas faturas e "Para classificar" com sugestões)
+- [x] Pontuais
+- [x] Fixos
+- [x] Configs (incluindo a Aparência em página inteira, como no desenho)
+- [x] Modal de Novo lançamento
 - [ ] Limpar do `style.css` as combinações de cores antigas (Concreto, Grafite etc.), que não são mais usadas
 
 ## Cuidados

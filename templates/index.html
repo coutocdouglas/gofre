@@ -12,28 +12,18 @@
     (function () { var r = document.documentElement; if (r.dataset.modo === 'auto' && window.matchMedia)
         r.dataset.theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; })();</script>
 </head>
-<body>
+<body data-versao="{{ versao }}">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></symbol><symbol id="i-relat" viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M5 15l4-5 4 3 6-8"/><path d="M15 5h4v4"/></symbol><symbol id="i-orc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/></symbol><symbol id="i-entrada" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></symbol><symbol id="i-cartao" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/></symbol><symbol id="i-pontual" viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H13L13 2z"/></symbol><symbol id="i-fixos" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 013-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 01-3 3H4"/></symbol><symbol id="i-importar" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="M9.5 13.5L12 11l2.5 2.5"/></symbol><symbol id="i-cfg" viewBox="0 0 24 24"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 015-5h3a5 5 0 015 5v1"/><circle cx="17.5" cy="9" r="2.5"/><path d="M18 14.2a4 4 0 013.5 4V20"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2.5h8a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></symbol><symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="4"/><path d="M12 8V5"/><circle cx="12" cy="3.8" r="1"/><circle cx="9" cy="14" r="1.2"/><circle cx="15" cy="14" r="1.2"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.3 0 2-.8 2-1.7 0-.9-.6-1.3-.6-2.1 0-.9.7-1.6 1.6-1.6H17a4 4 0 004-4c0-4.4-4-8.6-9-8.6z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol><symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol><symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14.5-4M4 4v4h4"/><path d="M4 13a8 8 0 0014.5 4M20 20v-4h-4"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 15.5H3L12 4z"/><path d="M12 10v4"/><path d="M12 17h.01"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></symbol><symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M7 20h10"/><path d="M5 7h14"/><path d="M5 7l-2.5 6a3 3 0 005 0L5 7zM19 7l-2.5 6a3 3 0 005 0L19 7z"/></symbol><symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7.5"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M5 17a3 3 0 013-3h11"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol><symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></symbol>
 <symbol id="i-expandir" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol><symbol id="i-chevl" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-chevr" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-chevd" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol><symbol id="i-chevu" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></symbol></defs></svg>
 
-<header>
-    <div class="nav-month">
-        <div class="marca" aria-label="Gofre"><svg class="marca-svg" viewBox="0 -735 3185 765" role="img" aria-label="Gofre"><path fill="currentColor" d="M380 -715Q298 -715 234.2 -687.2Q170.5 -659.5 126 -610.5Q81.5 -561.5 58.2 -494.8Q35 -428 35 -350Q35 -272 58.2 -205.2Q81.5 -138.5 126 -89.5Q170.5 -40.5 234.2 -12.8Q298 15 380 15Q426.5 15 464.8 5Q503 -5 533.8 -23.8Q564.5 -42.5 588 -69.8Q611.5 -97 628.5 -132L621 -285.5H554Q550.5 -250.5 538.5 -221Q526.5 -191.5 506 -170Q485.5 -148.5 455.8 -136.5Q426 -124.5 387.5 -124.5Q340 -124.5 305.2 -144.2Q270.5 -164 248 -195.8Q225.5 -227.5 214.8 -268Q204 -308.5 204 -350Q204 -391.5 214.5 -432.2Q225 -473 246.8 -504.5Q268.5 -536 301.2 -555.8Q334 -575.5 379.5 -575.5Q411.5 -575.5 438.5 -567Q465.5 -558.5 486.2 -542.8Q507 -527 521.2 -504.2Q535.5 -481.5 542 -453H713.5Q704 -515 676 -563.5Q648 -612 604.5 -645.8Q561 -679.5 504 -697.2Q447 -715 380 -715ZM372.5 -379.5V-253H578.5L614 0H726.5V-379.5Z M2108 -715Q2058.5 -715 2024.2 -701.2Q1990 -687.5 1968.8 -664.5Q1947.5 -641.5 1938 -612.2Q1928.5 -583 1928.5 -553V-515H1853V-391H1928.5V0H2087.5V-391H2185.5V-515H2087.5V-540Q2087.5 -561 2101.2 -576.8Q2115 -592.5 2144 -592.5Q2160 -592.5 2171.5 -589.8Q2183 -587 2187 -585.5V-702Q2172 -707 2152.2 -711Q2132.5 -715 2108 -715Z M2539 -530Q2514.5 -530 2492.2 -522.5Q2470 -515 2451.2 -501.2Q2432.5 -487.5 2417.5 -467.5Q2402.5 -447.5 2393 -422L2378.5 -515H2240V0H2399.5V-205Q2399.5 -250.5 2410.5 -284.8Q2421.5 -319 2441 -341.8Q2460.5 -364.5 2486.5 -375.5Q2512.5 -386.5 2542 -386.5Q2549.5 -386.5 2556.2 -386Q2563 -385.5 2568.5 -385.5Q2574.5 -384.5 2580 -383.5V-527.5Q2575.5 -528.5 2569 -529Q2564 -529.5 2556.2 -529.8Q2548.5 -530 2539 -530Z M2886 -412Q2911.5 -412 2931.2 -405Q2951 -398 2965 -384.5Q2979 -371 2988.2 -353.2Q2997.5 -335.5 3002.5 -313.5H2772.5Q2776.5 -333 2785.5 -351Q2794.5 -369 2808.5 -382.5Q2822.5 -396 2841.5 -404Q2860.5 -412 2886 -412ZM2886 -530Q2826.5 -530 2776.2 -509.8Q2726 -489.5 2689.5 -453.2Q2653 -417 2632.5 -367Q2612 -317 2612 -258Q2612 -196 2633.2 -145.8Q2654.5 -95.5 2692.2 -59.8Q2730 -24 2781.5 -4.5Q2833 15 2893.5 15Q2937.5 15 2977.2 4.5Q3017 -6 3050.2 -27.5Q3083.5 -49 3109 -82Q3134.5 -115 3149 -160H3004Q2988.5 -128 2958.8 -113.8Q2929 -99.5 2892 -99.5Q2864.5 -99.5 2843.2 -108.5Q2822 -117.5 2806.5 -133Q2791 -148.5 2782 -169.5Q2773 -190.5 2770 -214H3153Q3158.5 -256.5 3154 -297.5Q3149.5 -338.5 3134 -375Q3104 -446.5 3039.8 -488.2Q2975.5 -530 2886 -530Z"/><rect x="863" y="-445" width="880" height="375" rx="188" fill="none" stroke="currentColor" stroke-width="170"/></svg></div>
-        <div class="nav-centro">
-            <button class="nav-btn" onclick="mudarMes(-1)"><svg class="ic ic-t"><use href="#i-chevl"/></svg>Anterior</button>
-            <div id="current-month-display">---</div>
-            <button class="nav-btn" onclick="mudarMes(1)">Próximo <svg class="ic"><use href="#i-chevr"/></svg></button>
-        </div>
-        <div class="busca-area">
-            <input type="search" id="buscaGlobal" class="busca-campo" placeholder="Buscar em todos os meses…" autocomplete="off" aria-label="Buscar lançamentos em todos os meses">
-            <div id="buscaResultados" class="busca-resultados hidden" role="listbox"></div>
-        </div>
-    </div>
-</header>
+
 
 <div class="app-layout" id="appLayout">
-    <div class="action-buttons">
+    <aside class="menu-esq">
+    <div class="marca" aria-label="Gofre">Gofre</div>
+    <nav class="action-buttons">
             <button class="btn-action" title="Dashboard" id="btnToggleDashboard" onclick="abrirPainel('dashboard')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="du" x="3" y="3" width="7" height="9" rx="2"/><rect class="du" x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Dashboard</button>
             <button class="btn-action" title="Relatórios" id="btnToggleRelatorios" onclick="abrirPainel('relatorios')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="du" d="M5 15l4-5 4 3 6-8v15H5z"/><path d="M3 20h18"/><path d="M5 15l4-5 4 3 6-8"/><path d="M15 5h4v4"/></svg>Relatórios</button>
             <button class="btn-action" title="Orçamento" id="btnToggleOrcamento" onclick="abrirPainel('orcamento')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="du" d="M12 3v9l6.4 6.4A9 9 0 0012 3z"/><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/></svg>Orçamento</button>
@@ -42,7 +32,25 @@
             <button class="btn-action" title="Gastos Pontuais" id="btnTogglePontuais" onclick="abrirPainel('pontuais')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="du" d="M13 2L4.5 13.5H11L10 22l8.5-11.5H13L13 2z"/><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H13L13 2z"/></svg>Gastos Pontuais</button>
             <button class="btn-action" title="Gastos Fixos" id="btnToggleFixos" onclick="abrirPainel('fixos')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="du" cx="12" cy="12" r="3.2"/><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 013-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 01-3 3H4"/></svg>Gastos Fixos</button>
             <button class="btn-action" title="Configs" id="btnToggleConfigs" onclick="abrirPainel('configs')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="du" cx="16" cy="7" r="2.6"/><circle class="du" cx="8" cy="17" r="2.6"/><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg>Configs</button>
-    </div>
+    </nav>
+    <div class="menu-rodape"><span id="menuUsuario">Douglas</span><br>Gofre {{ versao }}</div>
+    </aside>
+    <div class="coluna">
+    <header class="topo">
+        <button class="ib" onclick="mudarMes(-1)" aria-label="Mês anterior"><svg class="ic"><use href="#i-chevl"/></svg></button>
+        <div id="current-month-display">---</div>
+        <button class="ib" onclick="mudarMes(1)" aria-label="Próximo mês"><svg class="ic"><use href="#i-chevr"/></svg></button>
+        <div class="busca-area">
+            <svg class="ic busca-lupa"><use href="#i-search"/></svg>
+            <input type="search" id="buscaGlobal" class="busca-campo" placeholder="Buscar em todos os meses…" autocomplete="off" aria-label="Buscar lançamentos em todos os meses">
+            <div id="buscaResultados" class="busca-resultados hidden" role="listbox"></div>
+        </div>
+        <div class="topo-espaco"></div>
+        <button class="pilula" id="topoAtencao" onclick="abrirPainel('dashboard')" hidden><i></i><span></span><svg class="ic"><use href="#i-chevr"/></svg></button>
+        <button class="ib ib-olho" id="btnOlho" onclick="alternarValores()" aria-label="Ocultar valores" title="Ocultar valores"><svg class="ic"><use href="#i-eye"/></svg></button>
+        <button class="btn-novo" onclick="abrirModalLancamento()"><svg class="ic"><use href="#i-plus"/></svg>Novo lançamento</button>
+    </header>
+    <div class="corpo">
     <div class="main-content">
 
         <div id="area-exibicao-entradas" class="hidden"></div>
@@ -52,194 +60,66 @@
         <div id="area-exibicao-dashboard" class="hidden"></div>
         <div id="area-exibicao-relatorios" class="hidden"></div>
         <div id="area-exibicao-orcamento" class="hidden"></div>
+        <div id="area-exibicao-configs" class="hidden"></div>
+        <div id="area-exibicao-aparencia" class="hidden"></div>
     </div>
 
     <aside class="sidebar" id="rightSidebar">
-        <div id="view-pontuais" class="hidden">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
-                <h3 style="color:var(--primary);margin:0;font-size:16px;"><svg class="ic ic-t"><use href="#i-pontual"/></svg>Novo Gasto Pontual</h3>
-                <button onclick="fecharPainel()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;"><svg class="ic"><use href="#i-x"/></svg></button>
+        <div id="view-pontuais" class="hidden painel-form">
+            <div class="pf-topo"><button onclick="fecharPainel()" class="pf-x" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button><span class="pf-tit">Novo gasto pontual</span><span></span></div>
+            <div class="pf-lista">
+            <label class="lbl"><span class="mono">Descrição</span><input type="text" id="gp-desc" class="fld" placeholder="Ex.: Mercado, farmácia…"></label>
+            <div class="pf-duas"><label class="lbl" style="flex:2"><span class="mono">Valor total R$</span><input type="number" id="gp-valor" class="fld" placeholder="0,00" oninput="gpRedistribuir()"></label>
+                <label class="lbl" style="flex:1"><span class="mono">Parcelas</span><input type="number" id="gp-parcelas" class="fld" value="1" min="1" oninput="gpRedistribuir()"></label></div>
+            <label class="lbl"><span class="mono">Data do pagamento</span><input type="date" id="gp-data" class="fld"></label>
+            <div class="pf-duas"><label class="lbl" style="flex:1"><span class="mono">Categoria</span><select id="gp-cat" class="fld" onchange="gpAtualizarSub()"></select></label>
+                <label class="lbl" style="flex:1"><span class="mono">Subcategoria</span><select id="gp-sub" class="fld"></select></label></div>
+            <div class="pf-quem"><span class="mono">De quem é?</span><button class="chip" onclick="gpAdicionarDono()">+ Pessoa</button></div>
+            <div id="gp-donos" class="pf-donos"></div>
             </div>
-            <div style="background:var(--surface-2);padding:18px;border-radius:12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:12px;">
-                <div class="form-group" style="margin-bottom:0;">
-                    <label>DESCRI&#xC7;&#xC3;O</label>
-                    <input type="text" id="gp-desc" class="form-control" placeholder="Ex: Mercado, Farmácia...">
-                </div>
-                <div style="display:flex;gap:10px;">
-                    <div class="form-group" style="flex:2;margin-bottom:0;">
-                        <label>VALOR TOTAL R$</label>
-                        <input type="number" id="gp-valor" class="form-control" placeholder="0.00" oninput="gpRedistribuir()">
-                    </div>
-                    <div class="form-group" style="flex:1;margin-bottom:0;">
-                        <label>PARCELAS</label>
-                        <input type="number" id="gp-parcelas" class="form-control" value="1" min="1" oninput="gpRedistribuir()">
-                    </div>
-                </div>
-                <div class="form-group" style="margin-bottom:0;">
-                    <label>DATA DO PAGAMENTO</label>
-                    <input type="date" id="gp-data" class="form-control">
-                </div>
-                <div style="display:flex;gap:8px;align-items:flex-end;">
-                    <div class="form-group" style="flex:1;margin-bottom:0;">
-                        <label>CATEGORIA</label>
-                        <select id="gp-cat" class="form-control" onchange="gpAtualizarSub()"></select>
-                    </div>
-                    <div class="form-group" style="flex:1;margin-bottom:0;">
-                        <label>SUBCATEGORIA</label>
-                        <select id="gp-sub" class="form-control"></select>
-                    </div>
-                </div>
-                <div class="form-group" style="margin-bottom:0;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                        <label style="margin-bottom:0;">DE QUEM &#xC9;?</label>
-                        <button onclick="gpAdicionarDono()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:bold;cursor:pointer;">+ Pessoa</button>
-                    </div>
-                    <div id="gp-donos" style="display:flex;flex-direction:column;gap:8px;"></div>
-                </div>
-                <button class="btn-blue" onclick="gpSalvar()">Salvar Gasto Pontual</button>
-            </div>
+            <button class="pf-salvar" onclick="gpSalvar()">Salvar gasto pontual</button>
         </div>
 
-        <div id="view-entradas" class="hidden">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
-                <h3 style="color:var(--primary);margin:0;font-size:16px;"><svg class="ic ic-t"><use href="#i-entrada"/></svg>Nova Entrada</h3>
-                <button onclick="fecharPainel()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;"><svg class="ic"><use href="#i-x"/></svg></button>
-            </div>
-
-            <!-- AVULSA -->
-            <div style="background:var(--w-04);padding:16px;border-radius:12px;border:1px solid var(--w-09);margin-bottom:14px;">
-                <div style="font-size:10px;font-weight:700;color:var(--success);letter-spacing:0.7px;margin-bottom:12px;"><svg class="ic ic-t"><use href="#i-pontual"/></svg>Entrada Pontual (este mês)</div>
-                <div class="form-group" style="margin-bottom:10px;">
-                    <label>DESCRIÇÃO</label>
-                    <input type="text" id="ent-av-desc" class="form-control" placeholder="Ex: Freelance, Venda...">
-                </div>
-                <div style="display:flex;gap:10px;">
-                    <div class="form-group" style="flex:2;margin-bottom:10px;">
-                        <label>VALOR R$</label>
-                        <input type="number" id="ent-av-valor" class="form-control" placeholder="0.00">
-                    </div>
-                    <div class="form-group" style="flex:1;margin-bottom:10px;">
-                        <label>DATA</label>
-                        <input type="date" id="ent-av-data" class="form-control">
-                    </div>
-                </div>
-                <button class="btn-blue" onclick="salvarEntradaAvulsa()" style="background:linear-gradient(135deg,color-mix(in srgb, var(--success) 85%, transparent),rgba(32,170,65,0.85));border-color:color-mix(in srgb, var(--success) 40%, transparent);">Registrar Entrada</button>
-            </div>
-
-            <!-- RECORRENTE -->
-            <div style="background:var(--w-04);padding:16px;border-radius:12px;border:1px solid var(--w-09);">
-                <div style="font-size:10px;font-weight:700;color:var(--info);letter-spacing:0.7px;margin-bottom:12px;"><svg class="ic ic-t"><use href="#i-fixos"/></svg>Entrada Recorrente (todo mês)</div>
-                <div class="form-group" style="margin-bottom:10px;">
-                    <label>DESCRIÇÃO</label>
-                    <input type="text" id="ent-rec-desc" class="form-control" placeholder="Ex: Salário, Aluguel recebido...">
-                </div>
-                <div style="display:flex;gap:10px;">
-                    <div class="form-group" style="flex:2;margin-bottom:10px;">
-                        <label>VALOR R$</label>
-                        <input type="number" id="ent-rec-valor" class="form-control" placeholder="0.00">
-                    </div>
-                    <div class="form-group" style="flex:1;margin-bottom:10px;">
-                        <label>DIA</label>
-                        <input type="number" id="ent-rec-dia" class="form-control" placeholder="05" min="1" max="31">
-                    </div>
-                </div>
-                <button class="btn-blue" onclick="salvarEntradaRecorrente()">Criar Regra Recorrente</button>
-            </div>
-
-            <!-- Lista de regras vigentes -->
-            <div style="margin-top:14px;border-top:1px solid rgba(255,255,255,0.07);padding-top:14px;">
-                <div style="font-size:10px;font-weight:700;color:var(--text-muted);letter-spacing:0.7px;margin-bottom:10px;">Regras Vigentes</div>
-                <div id="ent-lista-regras" style="display:flex;flex-direction:column;gap:8px;"></div>
-            </div>
+        <div id="view-entradas" class="hidden painel-form">
+            <div class="pf-topo"><button onclick="fecharPainel()" class="pf-x" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button><span class="pf-tit">Nova entrada</span><span></span></div>
+            <div class="mono" style="margin-top:4px">Pontual · este mês</div>
+            <label class="lbl"><span class="mono">Descrição</span><input type="text" id="ent-av-desc" class="fld" placeholder="Ex.: Freelance, venda…"></label>
+            <div class="pf-duas"><label class="lbl" style="flex:2"><span class="mono">Valor R$</span><input type="number" id="ent-av-valor" class="fld" placeholder="0,00"></label>
+                <label class="lbl" style="flex:1.3"><span class="mono">Data</span><input type="date" id="ent-av-data" class="fld"></label></div>
+            <button class="pf-btn" onclick="salvarEntradaAvulsa()">Registrar entrada</button>
+            <div class="sep" style="margin:6px 0 2px"></div>
+            <div class="mono">Recorrente · todo mês</div>
+            <label class="lbl"><span class="mono">Descrição</span><input type="text" id="ent-rec-desc" class="fld" placeholder="Ex.: Salário, aluguel recebido…"></label>
+            <div class="pf-duas"><label class="lbl" style="flex:2"><span class="mono">Valor R$</span><input type="number" id="ent-rec-valor" class="fld" placeholder="0,00"></label>
+                <label class="lbl" style="flex:1"><span class="mono">Dia</span><input type="number" id="ent-rec-dia" class="fld" placeholder="05" min="1" max="31"></label></div>
+            <button class="pf-btn2" onclick="salvarEntradaRecorrente()">Criar regra recorrente</button>
+            <div id="ent-lista-regras" hidden></div>
         </div>
 
-        <div id="view-orcamento" class="hidden">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
-                <h3 style="color:var(--primary);margin:0;font-size:16px;"><svg class="ic ic-t"><use href="#i-clipboard"/></svg>Orçamento</h3>
-                <button onclick="fecharPainel()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;"><svg class="ic"><use href="#i-x"/></svg></button>
-            </div>
-            <div style="background:var(--surface-2);padding:16px;border-radius:12px;border:1px solid var(--border);margin-bottom:16px;">
-                <p style="font-size:11px;color:var(--text-muted);margin:0 0 12px;">
-                    Defina o orçamento de cada categoria para o mês selecionado. O valor pode ser diferente a cada mês.
-                </p>
-                <div id="orc-lista-form" style="display:flex;flex-direction:column;gap:8px;"></div>
-                <button class="btn-blue" onclick="orcSalvar()" style="margin-top:14px;">Salvar Orçamentos</button>
-            </div>
+        <div id="view-orcamento" class="hidden painel-form">
+            <div class="pf-topo"><button onclick="fecharPainel()" class="pf-x" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button><span class="pf-tit">Definir valores</span><span></span></div>
+            <p class="pf-nota">Cada categoria pode ter um valor diferente a cada mês.</p>
+            <div id="orc-lista-form" class="pf-lista"></div>
+            <button class="pf-salvar" onclick="orcSalvar()">Salvar orçamentos</button>
         </div>
 
-        <div id="view-fixos" class="hidden">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-                <h3 style="color:var(--primary);margin:0;font-size:16px;"><svg class="ic ic-t"><use href="#i-fixos"/></svg>Novo Gasto Fixo</h3>
-                <button onclick="fecharPainel()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;"><svg class="ic"><use href="#i-x"/></svg></button>
+        <div id="view-fixos" class="hidden painel-form">
+            <div class="pf-topo"><button onclick="fecharPainel()" class="pf-x" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button><span class="pf-tit">Novo gasto fixo</span><span></span></div>
+            <p class="pf-nota">Repete todo mês. O valor muda mês a mês sem perder a recorrência.</p>
+            <div class="pf-lista">
+            <label class="lbl"><span class="mono">Descrição</span><input type="text" id="rgf-desc" class="fld" placeholder="Ex.: Aluguel, luz, academia…"></label>
+            <div class="pf-duas"><label class="lbl" style="flex:2"><span class="mono">Valor padrão R$</span><input type="number" id="rgf-valor" class="fld" placeholder="0,00" oninput="redistribuirIgualRGF()"></label>
+                <label class="lbl" style="flex:1"><span class="mono">Dia</span><input type="number" id="rgf-dia" class="fld" placeholder="01" min="1" max="31"></label></div>
+            <div class="pf-duas"><label class="lbl" style="flex:1"><span class="mono">Categoria</span><select id="rgf-cat" class="fld" onchange="atualizarSubcategoriasRGF()"></select></label>
+                <label class="lbl" style="flex:1"><span class="mono">Subcategoria</span><select id="rgf-subcat" class="fld"></select></label></div>
+            <div class="pf-quem"><span class="mono">De quem é?</span><button class="chip" onclick="adicionarDonoRGF()">+ Pessoa</button></div>
+            <div id="container-donos-rgf" class="pf-donos"></div>
             </div>
-            <div style="background:var(--w-06);padding:20px;border-radius:12px;border:1px solid var(--border);">
-                <p style="font-size:11px;color:var(--text-muted);margin-bottom:15px;">
-                    Gastos que repetem todo mês. O valor pode ser ajustado mês a mês sem perder a recorrência.
-                </p>
-                <div class="form-group">
-                    <label>DESCRIÇÃO</label>
-                    <input type="text" id="rgf-desc" class="form-control" placeholder="Ex: Aluguel, Luz, Academia...">
-                </div>
-                <div style="display:flex;gap:10px;">
-                    <div class="form-group" style="flex:2;">
-                        <label>VALOR PADRÃO R$</label>
-                        <input type="number" id="rgf-valor" class="form-control" placeholder="0.00" oninput="redistribuirIgualRGF()">
-                    </div>
-                    <div class="form-group" style="flex:1;">
-                        <label>DIA</label>
-                        <input type="number" id="rgf-dia" class="form-control" placeholder="01" min="1" max="31">
-                    </div>
-                </div>
-                <div style="display:flex;gap:10px;">
-                    <div class="form-group" style="flex:1;">
-                        <label>CATEGORIA</label>
-                        <select id="rgf-cat" class="form-control" onchange="atualizarSubcategoriasRGF()"></select>
-                    </div>
-                    <div class="form-group" style="flex:1;">
-                        <label>SUBCATEGORIA</label>
-                        <select id="rgf-subcat" class="form-control"></select>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                        <label style="margin-bottom:0;">DE QUEM É?</label>
-                        <button onclick="adicionarDonoRGF()" style="background:var(--accent);color:var(--on-accent)fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:bold;cursor:pointer;">+ Pessoa</button>
-                    </div>
-                    <div id="container-donos-rgf" style="display:flex;flex-direction:column;gap:8px;"></div>
-                </div>
-                <button class="btn-blue" onclick="salvarRegraGastoFixo()">Cadastrar Gasto Fixo</button>
-            </div>
-        </div>
-        
-        <div id="view-configs" class="hidden">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h3 style="color: var(--primary); margin: 0;"><svg class="ic ic-t"><use href="#i-cfg"/></svg>Configurações</h3>
-                <button onclick="fecharPainel()" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:18px;"><svg class="ic"><use href="#i-x"/></svg></button>
-            </div>
-            <div style="background: var(--w-06); padding: 20px; border-radius: 12px; border: 1px solid var(--border);">
-                <div style="display: flex; flex-direction: column; gap: 12px;">
-                    <button class="btn-action" title="Editar Cartões" style="padding: 15px; font-size: 13px; text-align: left; display: flex; align-items: center; justify-content: space-between; margin: 0;" onclick="abrirConfigCartoes()"><span><svg class="ic ic-t"><use href="#i-cartao"/></svg>Editar Cartões</span><span><svg class="ic"><use href="#i-chevr"/></svg></span></button>
-                    <button class="btn-action" title="Editar Pessoas" style="padding: 15px; font-size: 13px; text-align: left; display: flex; align-items: center; justify-content: space-between; margin: 0;" onclick="abrirConfigPessoas()"><span><svg class="ic ic-t"><use href="#i-users"/></svg>Editar Pessoas</span><span><svg class="ic"><use href="#i-chevr"/></svg></span></button>
-                    <button class="btn-action" title="Editar Categorias" style="padding: 15px; font-size: 13px; text-align: left; display: flex; align-items: center; justify-content: space-between; margin: 0;" onclick="abrirConfigCategorias()"><span><svg class="ic ic-t"><use href="#i-folder"/></svg>Editar Categorias</span><span><svg class="ic"><use href="#i-chevr"/></svg></span></button>
-                    <button class="btn-action" title="Lançar pelo Telegram" style="padding: 15px; font-size: 13px; text-align: left; display: flex; align-items: center; justify-content: space-between; margin: 0;" onclick="abrirTelegram()"><span><svg class="ic ic-t"><use href="#i-bot"/></svg>Lançar pelo Telegram</span><span><svg class="ic"><use href="#i-chevr"/></svg></span></button>
-                    <button class="btn-action" title="Aparência" style="padding: 15px; font-size: 13px; text-align: left; display: flex; align-items: center; justify-content: space-between; margin: 0;" onclick="abrirAparencia()"><span><svg class="ic ic-t"><use href="#i-palette"/></svg>Aparência</span><span><svg class="ic"><use href="#i-chevr"/></svg></span></button>
-                    <button class="btn-action" title="Gerar Extrato" style="padding: 15px; font-size: 13px; text-align: left; display: flex; align-items: center; justify-content: space-between; margin: 0;" onclick="abrirExtrato()"><span><svg class="ic ic-t"><use href="#i-file"/></svg>Gerar Extrato</span><span><svg class="ic"><use href="#i-chevr"/></svg></span></button>
-                    <button class="btn-action" title="Diagnóstico do Sistema" style="padding: 15px; font-size: 13px; text-align: left; display: flex; align-items: center; justify-content: space-between; margin: 0;" onclick="abrirDiagnostico()"><span><svg class="ic ic-t"><use href="#i-pulse"/></svg>Diagnóstico do Sistema</span><span><svg class="ic"><use href="#i-chevr"/></svg></span></button>
-                    <div style="text-align:center;font-size:11px;color:var(--text-faint);margin-top:6px;">Gofre {{ versao }} · <a href="#" onclick="verificarAtualizacao();return false;" style="color:inherit;text-decoration:underline;">Verificar atualizações</a></div>
-                    <div id="avisoAtualizacao" class="hidden" style="text-align:center;margin-top:8px;"></div>
-                </div>
-            </div>
+            <button class="pf-salvar" onclick="salvarRegraGastoFixo()">Cadastrar gasto fixo</button>
         </div>
 
+        <div id="view-configs" class="hidden"></div>
 
-        <div id="view-config-aparencia" class="hidden">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
-                <button onclick="Aparencia.voltar()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;font-weight:600;"><svg class="ic ic-t"><use href="#i-chevl"/></svg>Voltar</button>
-                <h3 style="color:var(--primary);margin:0;font-size:15px;"><svg class="ic ic-t"><use href="#i-palette"/></svg>Aparência</h3>
-                <span style="width:50px;"></span>
-            </div>
-            <div id="conteudoAparencia"></div>
-        </div>
 
         <div id="view-config-telegram" class="hidden">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
@@ -433,6 +313,8 @@
         </div>
 
         </aside>
+    </div>
+    </div>
 </div>
 
 <div class="hist-btns">
@@ -440,18 +322,17 @@
     <button id="btnRefazer" class="hist-btn" onclick="refazer()" disabled title="Nada para refazer">Refazer <svg class="ic"><use href="#i-redo"/></svg></button>
 </div>
 
-<button class="fab-button" onclick="abrirModalLancamento()">+</button>
 
 <div id="modal-lancamento" class="modal-overlay">
     <div class="modal-content" style="max-width:540px; position:relative;">
         <input type="hidden" id="edit-fatura-id">
 
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
-            <h3 style="color:var(--primary); margin:0;" id="modal-titulo"><svg class="ic ic-t"><use href="#i-plus"/></svg>Novo Lançamento</h3>
-            <button onclick="fecharModalLancamento()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;"><svg class="ic"><use href="#i-x"/></svg></button>
+        <div class="pf-topo" style="margin-bottom:10px;">
+            <button onclick="fecharModalLancamento()" class="pf-x" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button>
+            <h3 class="pf-tit" id="modal-titulo" style="margin:0">Novo lançamento</h3><span></span>
         </div>
 
-        <div style="background:var(--w-06); padding:18px; border-radius:12px; border:1px solid var(--border); display:flex; flex-direction:column; gap:12px;">
+        <div class="lanc-corpo" style="display:flex; flex-direction:column; gap:12px;">
 
             <!-- Linha 1: Destino + Cartão -->
             <div style="display:flex; gap:10px;">
@@ -510,8 +391,8 @@
             <!-- Dívida fixa paga pelo cartão (só aparece quando o destino é cartão) -->
             <label id="div-fixo-cartao" style="display:flex; gap:10px; align-items:flex-start; cursor:pointer; background:color-mix(in srgb, var(--accent) 8%, transparent); border:1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius:10px; padding:10px 12px;">
                 <input type="checkbox" id="novo-lanc-fixo" style="width:18px;height:18px;margin-top:2px;flex:none;">
-                <span style="font-size:12px; line-height:1.4;"><strong><svg class="ic ic-t"><use href="#i-fixos"/></svg>É uma dívida fixa</strong> (academia, internet, telefone…)<br>
-                <span style="color:var(--text-muted);">Aparece também na aba Gastos Fixos, mas <u>não é somada duas vezes</u>: continua contando só na fatura do cartão.</span></span>
+                <span style="font-size:12px; line-height:1.4;"><strong>É uma dívida fixa</strong> (academia, internet, telefone…)<br>
+                <span style="color:var(--text-muted);">Aparece em Gastos Fixos, mas não é somada duas vezes.</span></span>
             </label>
 
             <!-- Linha 5: Dono da dívida -->
@@ -566,15 +447,19 @@
                 </div>
             </div>
 
-            <button class="btn-blue" onclick="processarNovoLancamento()" id="btn-salvar-lancamento" style="margin-top:4px;">Salvar Lançamento</button>
+            <button class="btn-blue" onclick="processarNovoLancamento()" id="btn-salvar-lancamento" style="margin-top:4px;">Salvar lançamento</button>
         </div>
     </div>
 </div>
 
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 <script src="{{ url_for('static', filename='js/aparencia.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/configs.js') }}"></script>
     <script src="{{ url_for('static', filename='js/busca.js') }}"></script>
     <script src="{{ url_for('static', filename='js/relatorios.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/orcamento.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/telas.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ia.js') }}"></script>
     <script src="{{ url_for('static', filename='js/telegram.js') }}"></script>
     <script src="{{ url_for('static', filename='js/importacao.js') }}"></script>

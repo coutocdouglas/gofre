@@ -42,9 +42,10 @@ const AparenciaPuro = (() => {
 })();
 
 const Aparencia = (() => {
+    const global = typeof globalThis !== 'undefined' ? globalThis : window;
     const P = AparenciaPuro;
     const MODOS = [['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Automático']];
-    const FUNDOS = [['nevoa', 'Névoa'], ['pedra', 'Pedra'], ['grafite', 'Grafite'], ['linho', 'Linho']];
+    const FUNDOS = [['nevoa', 'Névoa'], ['montanha', 'Montanha'], ['ondas', 'Ondas'], ['petalas', 'Pétalas']];
     const TAMANHOS = [['compacta', 'Compacto'], ['normal', 'Normal'], ['confortavel', 'Amplo']];
     const ROTULOS = [['s_ok', 'Pago', 'Confirmações, marcações e progresso'], ['s_atencao', 'Atenção', 'Vencimentos próximos e orçamento acima de 70%'],
                      ['s_ruim', 'Estourou', 'Orçamento acima do limite'], ['s_destaque', 'Destaque da marca', 'Item ativo do menu e ponto de hoje']];
@@ -103,52 +104,48 @@ const Aparencia = (() => {
         aplicar(a); salvar(a); desenhar();
     }
     function desenhar() {
-        const c = document.getElementById('conteudoAparencia');
-        if (!c) return;
+        if (global.Configs && Configs.atualizar) Configs.atualizar();
+        const c = document.getElementById('area-exibicao-aparencia');
+        if (!c || c.classList.contains('hidden')) return;
         const a = base(), t = raiz().dataset.theme === 'light' ? 'light' : 'dark';
         // cores mostradas nos campos: o rascunho, as personalizadas salvas ou as do preset (no tom do claro)
         const campos = rascunho || (a.status === 'custom' ? a : presetComoCustom(a.status));
-        const seg = (lista, atualV, chave) => '<div class="ap2-seg" role="group">' + lista.map(([v, nome]) =>
-            `<button type="button" class="${v === atualV ? 'on' : ''}" aria-pressed="${v === atualV}" onclick="Aparencia.escolher('${chave}','${v}')">${nome}</button>`).join('') + '</div>';
         const ef = rascunho ? P.cores('custom', t, rascunho) : P.cores(a.status, t, a);   // cores efetivas no tema atual (prévia)
-        c.innerHTML = '<div class="ap2">' +
-            '<div class="ap2-sec"><div class="ap2-tit">Tema</div>' + seg(MODOS, a.modo, 'modo') +
-            (a.modo === 'auto' ? '<div class="ap2-nota">Segue o tema do Windows (claro ou escuro).</div>' : '') + '</div>' +
-            '<div class="ap2-sec"><div class="ap2-tit">Fundo</div><div class="ap2-fundos">' + FUNDOS.map(([v, nome]) =>
-                `<button type="button" class="ap2-fundo ${v === a.fundo ? 'on' : ''}" data-f="${v}" aria-pressed="${v === a.fundo}" onclick="Aparencia.escolher('fundo','${v}')"><i></i>${nome}</button>`).join('') + '</div></div>' +
-            '<div class="ap2-sec"><div class="ap2-tit">Cores de status</div><div class="ap2-presets">' + P.PRESETS.map(([k, nome, desc, claro]) =>
-                `<button type="button" class="ap2-preset ${k === a.status && !rascunho ? 'on' : ''}" aria-pressed="${k === a.status}" onclick="Aparencia.escolher('status','${k}')">` +
-                `<span>${nome}</span><span class="ap2-bolas">${claro.slice(0, 3).map(x => `<i style="background:${x}"></i>`).join('')}</span><small>${desc}</small></button>`).join('') + '</div></div>' +
-            '<div class="ap2-sec"><div class="ap2-tit">Personalizar' + (a.status === 'custom' && !rascunho ? ' · em uso' : '') + '</div><div>' + ROTULOS.map(([k, nome, desc]) => {
-                const n = P.nota(campos[k], t);
-                return `<div class="ap2-cor"><label class="amostra" style="background:${P.corNoTema(campos[k], t)}"><input type="color" value="${campos[k]}" aria-label="Cor de ${nome}" oninput="Aparencia.editarCor('${k}',this.value)"></label>` +
-                    `<span class="txt"><b>${nome}</b><span>${desc}</span>` +
-                    `<span class="ctr ${n.ok ? '' : 'baixo'}" title="Contraste com o fundo (mínimo 4,5:1)">Contraste ${n.texto}</span></span>` +
-                    `<input class="hex" value="${campos[k]}" maxlength="7" aria-label="Código de ${nome}" onchange="Aparencia.editarCor('${k}',this.value.trim())"></div>`;
-            }).join('') + '</div>' +
-            '<div class="ap2-nota">No tema escuro, as cores personalizadas ficam mais claras para manter a leitura.</div>' +
-            `<div class="ap2-linha"><button type="button" class="ap2-btn2" onclick="Aparencia.restaurar()">Restaurar padrão</button><button type="button" class="ap2-btn" ${rascunho ? '' : 'disabled'} onclick="Aparencia.aplicarCores()">Aplicar cores</button></div></div>` +
-            '<div class="ap2-sec"><div class="ap2-tit">Prévia ao vivo</div><div class="ap2-previa">' +
-                `<div class="lin"><span>Lazer</span><span style="color:${ef[2]};font-weight:500">107% · estourou</span></div><div class="ap2-barra"><i style="width:100%;background:${ef[2]}"></i></div>` +
-                `<div class="lin"><span>Mercado</span><span style="color:${ef[1]};font-weight:500">82% · atenção</span></div><div class="ap2-barra"><i style="width:82%;background:${ef[1]}"></i></div>` +
-                `<div class="lin"><span>Internet</span><span style="color:${ef[0]};font-weight:500">pago</span></div><div class="ap2-barra"><i style="width:100%;background:${ef[0]}"></i></div>` +
-                `<div class="lin"><span>Item ativo do menu</span><span style="display:inline-block;width:42px;height:16px;border-radius:4px;box-shadow:inset 3px 0 0 ${ef[3]};background:var(--campo)"></span></div>` +
-            '</div></div>' +
-            '<div class="ap2-sec"><div class="ap2-tit">Efeito de vidro</div><div class="ap2-chave"><span>Painéis translúcidos<small>Desligue se o Gofre ficar lento neste computador.</small></span>' +
-                seg([['on', 'Ligado'], ['off', 'Desligado']], a.vidro, 'vidro') + '</div></div>' +
-            '<div class="ap2-sec"><div class="ap2-tit">Tamanho da tela</div>' + seg(TAMANHOS, a.densidade, 'densidade') + '</div>' +
-            '</div>';
+        const radio = on => '<span class="apc-radio' + (on ? ' on' : '') + '"></span>';
+        const presets = P.PRESETS.map(([k, nome, desc, claro]) => {
+            const on = k === a.status && !rascunho;
+            return '<button type="button" class="apc-preset' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="Aparencia.escolher(\'status\',\'' + k + '\')">' +
+                '<span class="apc-nome"><span>' + nome + '</span>' + radio(on) + '</span><span class="ap2-bolas">' + claro.slice(0, 3).map(x => '<i style="background:' + x + '"></i>').join('') + '</span><small>' + desc + '</small></button>';
+        }).join('');
+        const linhas = ROTULOS.map(([k, nome, desc]) => {
+            const n = P.nota(campos[k], t);
+            return '<div class="apc-cor"><label class="amostra" style="background:' + P.corNoTema(campos[k], t) + '"><input type="color" value="' + campos[k] + '" aria-label="Cor de ' + nome + '" oninput="Aparencia.editarCor(\'' + k + '\',this.value)"></label>' +
+                '<span class="txt"><b>' + nome + '</b><span>' + desc + '</span></span>' +
+                '<span class="ctr' + (n.ok ? '' : ' baixo') + '" title="Contraste com o fundo (mínimo 4,5:1)">' + n.texto + '</span>' +
+                '<input class="hex" value="' + campos[k] + '" maxlength="7" aria-label="Código de ' + nome + '" onchange="Aparencia.editarCor(\'' + k + '\',this.value.trim())"></div>';
+        }).join('');
+        const barra = (nome, pct, cor, txt) => '<div class="lin"><span>' + nome + '</span><span style="color:' + cor + '">' + txt + '</span></div><div class="ap2-barra"><i style="width:' + Math.min(100, pct) + '%;background:' + cor + '"></i></div>';
+        const item = (circulo, nome, sub, subCor, valor) => '<div class="apc-item">' + circulo + '<span class="txt"><b>' + nome + '</b><span style="' + (subCor ? 'color:' + subCor : '') + '">' + sub + '</span></span><b>' + valor + '</b></div>';
+        c.innerHTML = '<div class="apc dc">' +
+            '<section class="g apc-presets"><div class="ph"><span>Cores de status</span><a href="#" onclick="Aparencia.voltar();return false" class="mono">Configs › Aparência</a></div><div class="apc-grade">' + presets + '</div></section>' +
+            '<section class="g apc-pers"><div class="ph"><span>Personalizar' + (a.status === 'custom' && !rascunho ? ' · em uso' : '') + '</span></div><div class="sc">' + linhas + '</div>' +
+                '<div class="apc-rodape"><button type="button" class="ap2-btn2" onclick="Aparencia.restaurar()">Restaurar padrão</button><button type="button" class="ap2-btn" ' + (rascunho ? '' : 'disabled') + ' onclick="Aparencia.aplicarCores()">Aplicar cores</button></div></section>' +
+            '<section class="g apc-prev"><div class="ph"><span>Prévia ao vivo</span></div>' +
+                '<div class="mono">Orçamento</div>' + barra('Lazer', 100, ef[2], '107% · R$ 640,00') + barra('Moradia', 90, ef[1], '90% · R$ 1.800,00') + barra('Mercado', 77, ef[1], '77% · R$ 920,00') +
+                '<div class="sep"></div><div class="mono">Resumo do mês</div>' +
+                item('<span class="apc-ck" style="background:' + ef[0] + ';border-color:' + ef[0] + '"></span>', 'Aluguel', 'Pago · dia 05', 'var(--text-muted)', 'R$ 1.350,00') +
+                item('<span class="apc-ck"></span>', 'Internet', 'Vence em 3 dias', 'var(--text-muted)', 'R$ 119,90') +
+                item('<span class="apc-ck"></span>', 'Fatura Inter', 'Acima do previsto', ef[2], 'R$ 1.482,30') +
+                '<div style="flex:1"></div><p class="mu" style="margin:0;font-size:11.5px;line-height:1.5">A prévia mostra o tema atual. No outro tema, o Gofre ajusta cada cor automaticamente para manter a leitura confortável.</p></section></div>';
     }
     function abrir() {
         rascunho = null; salvo = atual();
-        document.getElementById('view-configs').classList.add('hidden');
-        document.getElementById('view-config-aparencia').classList.remove('hidden');
+        global.abrirPainel('aparencia');
         desenhar();
     }
     function voltar() {
         if (rascunho) { rascunho = null; aplicar(base()); }     // saiu sem aplicar: volta às cores gravadas
-        document.getElementById('view-config-aparencia').classList.add('hidden');
-        document.getElementById('view-configs').classList.remove('hidden');
+        global.abrirPainel('configs');
     }
     // modo automático: acompanha a troca de tema do Windows sem reabrir o programa
     const m = typeof window !== 'undefined' ? midiaClara() : null;

@@ -330,6 +330,7 @@ async function sincronizarPagamentosPessoas() {
 async function sincronizarPagamentosFatura() {
     await fetch('/api/pagamentos_fatura', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(db_pagamentos_fatura) });
     if (painelAberto === 'dashboard') renderizarDashboard();
+    if (painelAberto === 'faturas') renderizarApp();
 }
 
 async function sincronizarMesesFechados() { await fetch('/api/meses_fechados', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(db_meses_fechados) }); }
@@ -400,11 +401,11 @@ function abrirPainel(idPainel) {
     painelAberto = idPainel; 
     
     document.querySelectorAll('.btn-action').forEach(b => b.classList.remove('active'));
-    const btnTopo = document.getElementById('btnToggle' + idPainel.charAt(0).toUpperCase() + idPainel.slice(1));
+    const btnTopo = document.getElementById('btnToggle' + (idPainel === 'aparencia' ? 'Configs' : idPainel.charAt(0).toUpperCase() + idPainel.slice(1)));
     if (btnTopo) btnTopo.classList.add('active');
     
     // Paineis puramente na área principal (sem sidebar)
-    const paineisPrincipais = ['faturas', 'dashboard', 'relatorios']; // orcamento, fixos e pontuais abrem sidebar
+    const paineisPrincipais = ['faturas', 'dashboard', 'relatorios', 'configs', 'aparencia']; // orcamento, fixos e pontuais abrem sidebar
     // Gastos Fixos e Pontuais abrem sidebar (formulário) + área principal (lista)
     if (idPainel === 'fixos' || idPainel === 'pontuais' || idPainel === 'orcamento' || idPainel === 'entradas') {
         sidebar.classList.add('active');
@@ -420,7 +421,10 @@ function abrirPainel(idPainel) {
     const vFix  = document.getElementById('view-fixos');     if (vFix)  vFix.classList.toggle('hidden', idPainel !== 'fixos');
     const areaFixos = document.getElementById('area-exibicao-fixos');
     if (areaFixos) areaFixos.classList.toggle('hidden', idPainel !== 'fixos');
-    const vCfg  = document.getElementById('view-configs');   if (vCfg)  vCfg.classList.toggle('hidden', idPainel !== 'configs');
+    const vCfg  = document.getElementById('view-configs');   if (vCfg)  vCfg.classList.add('hidden');
+    const areaCfg = document.getElementById('area-exibicao-configs'); if (areaCfg) areaCfg.classList.toggle('hidden', idPainel !== 'configs');
+    const areaApa = document.getElementById('area-exibicao-aparencia'); if (areaApa) areaApa.classList.toggle('hidden', idPainel !== 'aparencia');
+    if (idPainel === 'configs' && window.Configs) Configs.renderizar(areaCfg);
     
     const vcc = document.getElementById('view-config-cartoes');   if (vcc) vcc.classList.add('hidden');
     const vce = document.getElementById('view-config-extrato');   if (vce) vce.classList.add('hidden');
@@ -471,6 +475,7 @@ function fecharPainel() {
     if (areaDashFech) areaDashFech.classList.add('hidden');
     const areaRelFech = document.getElementById('area-exibicao-relatorios');
     if (areaRelFech) areaRelFech.classList.add('hidden');
+    ['configs', 'aparencia'].forEach(function(n) { const el = document.getElementById('area-exibicao-' + n); if (el) el.classList.add('hidden'); });
 }
 
 
@@ -872,150 +877,8 @@ function renderizarPainelPagamentos(mesAnoAtual, meses) {
 function renderizarDashboard() {
     const area = document.getElementById('area-exibicao-dashboard');
     if (!area) return;
-    // Garantir que a área está visível
     area.classList.remove('hidden');
-
-    const mesAnoAtual = dataAtual.getFullYear() + '-' + String(dataAtual.getMonth() + 1).padStart(2, '0');
-    const meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-    const nomeMes = meses[dataAtual.getMonth()];
-
-    const principal = db_pessoas.find(function(p) { return p.tipo === 'principal'; });
-    const idPrincipal = principal ? principal.id : 'p_principal';
-
-    function minhaParte(divisao) {
-        const d = divisao.find(function(x) { return x.pessoa_id === idPrincipal; });
-        return d ? d.valor : 0;
-    }
-    function parteOutros(divisao) {
-        return divisao.filter(function(x) { return x.pessoa_id !== idPrincipal; })
-                      .reduce(function(s, x) { return s + x.valor; }, 0);
-    }
-
-    const fixosMes    = db_gastos_pontuais.filter(function(g) { return g.origem_regra && g.mes_ref === mesAnoAtual; });
-    const pontuaisMes = db_gastos_pontuais.filter(function(g) { return !g.origem_regra && g.mes_ref === mesAnoAtual; });
-    const faturasMes  = db_faturas.filter(function(f) { return f.mes_fatura === mesAnoAtual; });
-    const entradasMes = db.transacoes.filter(function(t) { return t.data && t.data.startsWith(mesAnoAtual); });
-
-    const totalFixos    = fixosMes.reduce(function(s, g) { return s + minhaParte(g.divisao); }, 0);
-    const totalPontuais = pontuaisMes.reduce(function(s, g) { return s + minhaParte(g.divisao); }, 0);
-    const totalCartao   = faturasMes.reduce(function(s, f) { return s + minhaParte(f.divisao); }, 0);
-    const totalEntradas = entradasMes.reduce(function(s, t) { return s + t.valor; }, 0);
-    const outrosFixos   = fixosMes.reduce(function(s, g) { return s + parteOutros(g.divisao); }, 0);
-    // Fixos pagos no cartão: informativo, JÁ estão dentro de totalCartao (não somar de novo)
-    const fixosNoCartao = faturasMes.filter(function(f) { return f.fixo; }).reduce(function(s, f) { return s + minhaParte(f.divisao); }, 0);
-    const outrosPontuais = pontuaisMes.reduce(function(s, g) { return s + parteOutros(g.divisao); }, 0);
-    const outrosCartao  = faturasMes.reduce(function(s, f) { return s + parteOutros(f.divisao); }, 0);
-    const outrosTotal   = outrosFixos + outrosPontuais + outrosCartao;
-    const meuTotal      = totalFixos + totalPontuais + totalCartao;
-    const saldo         = totalEntradas - meuTotal;
-
-    // Mapa por categoria e subcategoria: { catNome: { total, subs: { subNome: valor } } }
-    const catMap = {};
-    function somarCategoria(lista, valorFn) {
-        lista.forEach(function(item) {
-            const cat    = db_categorias.find(function(c) { return c.id === item.cat_id; });
-            const catNome = cat ? cat.nome : 'Sem categoria';
-            const subcat  = cat ? cat.subcategorias.find(function(s){ return s.id === item.subcat_id; }) : null;
-            const subNome = subcat ? subcat.nome : 'Outros';
-            if (!catMap[catNome]) catMap[catNome] = { total: 0, subs: {} };
-            catMap[catNome].total += valorFn(item);
-            if (!catMap[catNome].subs[subNome]) catMap[catNome].subs[subNome] = 0;
-            catMap[catNome].subs[subNome] += valorFn(item);
-        });
-    }
-    somarCategoria(fixosMes,    function(g) { return minhaParte(g.divisao); });
-    somarCategoria(pontuaisMes, function(g) { return minhaParte(g.divisao); });
-    somarCategoria(faturasMes,  function(f) { return minhaParte(f.divisao); });
-
-    const cats = Object.keys(catMap).sort(function(a, b) { return catMap[b].total - catMap[a].total; });
-const catsHtml = cats.map(function(nome, idx) {
-        const val     = catMap[nome].total;
-        const subs    = catMap[nome].subs;
-        const pct     = meuTotal > 0 ? (val / meuTotal) * 100 : 0;
-        const expandida = !!_catExpandidas[nome];
-        const temSubs   = Object.keys(subs).length > 1 || (Object.keys(subs).length === 1 && Object.keys(subs)[0] !== 'Outros');
-
-        // Subcategorias (visíveis apenas quando expandida)
-        const subsHtml = expandida ? Object.keys(subs).sort(function(a,b){ return subs[b]-subs[a]; }).map(function(subNome) {
-            const subVal = subs[subNome];
-            const subPct = val > 0 ? (subVal / val) * 100 : 0;
-            return '<div style="display:flex;justify-content:space-between;align-items:center;' +
-                   'padding:5px 10px;background:var(--w-03);border-radius:6px;margin-bottom:4px;">' +
-                   '<span style="font-size:11px;color:var(--text-muted);">&#x2514; ' + subNome + '</span>' +
-                   '<span style="font-size:11px;font-weight:600;color:var(--danger);">' + formatarMoeda(subVal) + ' <span style="color:var(--text-muted);font-weight:400;">(' + subPct.toFixed(0) + '%)</span></span>' +
-                   '</div>';
-        }).join('') : '';
-
-        return '<div style="margin-bottom:14px;">' +
-            '<div data-catidx="' + idx + '" data-catnome="' + nome.replace(/"/g,'&quot;') + '"' +
-            ' onclick="toggleCatExpansao(' + idx + ')"' +
-            ' style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;cursor:' + (temSubs ? 'pointer' : 'default') + ';">' +
-            '<div style="display:flex;align-items:center;gap:6px;">' +
-            (temSubs ? '<span style="font-size:10px;color:var(--text-muted);display:inline-block;transform:' + (expandida ? 'rotate(90deg)' : 'rotate(0deg)') + ';transition:transform 0.2s;"><svg class="ic"><use href="#i-chevr"/></svg></span>' : '<span style="display:inline-block;width:14px;"></span>') +
-            '<span style="font-size:13px;color:var(--text-main);font-weight:500;">' + nome + '</span></div>' +
-            '<span style="font-size:13px;font-weight:700;color:var(--danger);">' + formatarMoeda(val) + '</span></div>' +
-            '<div style="height:4px;border-radius:4px;background:var(--w-08);overflow:hidden;margin-left:20px;">' +
-            '<div style="height:100%;width:' + pct.toFixed(1) + '%;border-radius:4px;' +
-            'background:var(--accent);transition:width 0.6s ease;"></div></div>' +
-            '<div style="font-size:10px;color:var(--text-muted);margin-top:3px;margin-left:20px;">' + pct.toFixed(0) + '% do total</div>' +
-            (expandida && subsHtml ? '<div style="margin-top:8px;margin-left:20px;">' + subsHtml + '</div>' : '') +
-            '</div>';
-    }).join('') || '<p style="color:var(--text-muted);font-size:12px;">Nenhum gasto registrado.</p>';
-
-    function bloco(emoji, titulo, valor, sub, corValor) {
-        return '<div style="background:var(--w-04);border:1px solid var(--w-09);' +
-            'border-radius:16px;padding:18px;position:relative;overflow:hidden;' +
-            'box-shadow:0 4px 20px rgba(0,0,0,0.25),inset 0 1px 0 var(--w-08);">' +
-            '<div style="position:absolute;top:0;left:10%;right:10%;height:1px;' +
-            'background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);"></div>' +
-            '<div style="font-size:10px;color:var(--text-muted);letter-spacing:0.8px;font-weight:700;margin-bottom:6px;">' + emoji + ' ' + titulo + '</div>' +
-            '<div style="font-size:22px;font-weight:700;color:' + (corValor || 'var(--danger)') + ';line-height:1.1;">' + formatarMoeda(valor) + '</div>' +
-            (sub ? '<div style="font-size:10px;color:var(--text-muted);margin-top:5px;">' + sub + '</div>' : '') +
-            '</div>';
-    }
-
-    // Layout: dois painéis lado a lado
-    area.innerHTML =
-        '<div style="margin-bottom:24px;border-bottom:1px solid var(--w-08);padding-bottom:14px;">' +
-        '<h3 style="color:var(--primary);font-size:20px;margin:0;font-weight:700;"><svg class="ic ic-t"><use href="#i-dash"/></svg>Dashboard — ' + nomeMes + '</h3>' +
-        '<p style="color:var(--text-muted);font-size:12px;margin-top:4px;">Visão consolidada dos seus gastos' + ((db_meses_fechados || []).some(function(x) { return x.mes === mesAnoAtual; }) ? ' &nbsp;·&nbsp; <span style="color:var(--success)"><svg class="ic ic-t"><use href="#i-lock"/></svg>mês fechado</span>' : '') + '</p></div>' +
-
-        '<div style="display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:start;">' +
-
-        // ── PAINEL ESQUERDO (resumo) ──────────────────────────
-        '<div>' +
-        // Saldo
-        '<div style="background:' + (saldo >= 0 ? 'color-mix(in srgb, var(--success) 10%, transparent)' : 'color-mix(in srgb, var(--danger) 10%, transparent)') + ';' +
-        'border:1px solid ' + (saldo >= 0 ? 'color-mix(in srgb, var(--success) 25%, transparent)' : 'color-mix(in srgb, var(--danger) 25%, transparent)') + ';' +
-        'border-radius:20px;padding:22px;margin-bottom:20px;' +
-        'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;' +
-        'box-shadow:0 8px 32px rgba(0,0,0,0.2),inset 0 1px 0 var(--w-08);">' +
-        '<div><div style="font-size:10px;color:var(--text-muted);letter-spacing:0.8px;font-weight:700;">SALDO DO MÊS</div>' +
-        '<div style="font-size:34px;font-weight:800;color:' + (saldo >= 0 ? 'var(--success)' : 'var(--danger)') + ';line-height:1.1;margin-top:4px;">' + formatarMoeda(saldo) + '</div>' +
-        '<div style="font-size:11px;color:var(--text-muted);margin-top:5px;">' + formatarMoeda(totalEntradas) + ' de entradas − ' + formatarMoeda(meuTotal) + ' de gastos meus</div></div>' +
-        '<div style="text-align:right;"><div style="font-size:10px;color:var(--text-muted);letter-spacing:0.8px;font-weight:700;">TOTAL GERADO</div>' +
-        '<div style="font-size:20px;font-weight:700;color:var(--warning);margin-top:4px;">' + formatarMoeda(meuTotal + outrosTotal) + '</div>' +
-        '<div style="font-size:10px;color:var(--text-muted);margin-top:4px;">incluindo terceiros</div></div></div>' +
-
-        // 4 blocos
-        '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:22px;">' +
-        bloco('<svg class="ic"><use href="#i-fixos"/></svg>', 'Gastos Fixos',      totalFixos,    [outrosFixos > 0 ? 'Terceiros: ' + formatarMoeda(outrosFixos) : null,
-        fixosNoCartao !== 0 ? '+ ' + formatarMoeda(fixosNoCartao) + ' fixos no cartão (já contados em Cartão de Crédito)' : null].filter(Boolean).join('<br>') || null) +
-        bloco('<svg class="ic"><use href="#i-pontual"/></svg>', 'Gastos Pontuais',   totalPontuais, outrosPontuais > 0 ? 'Terceiros: ' + formatarMoeda(outrosPontuais) : null) +
-        bloco('<svg class="ic"><use href="#i-cartao"/></svg>', 'Cartão de Crédito', totalCartao,   outrosCartao > 0   ? 'Terceiros: ' + formatarMoeda(outrosCartao)   : null) +
-        bloco('<svg class="ic"><use href="#i-users"/></svg>', 'A Receber',         outrosTotal,   'Total que terceiros devem', 'var(--info)') +
-        '</div>' +
-
-        // Categorias
-        '<div style="background:var(--w-03);border:1px solid var(--w-08);' +
-        'border-radius:16px;padding:20px;box-shadow:0 4px 20px rgba(0,0,0,0.2),inset 0 1px 0 var(--w-06);">' +
-        '<div style="font-size:10px;color:var(--text-muted);letter-spacing:0.8px;font-weight:700;margin-bottom:18px;">MEUS GASTOS POR CATEGORIA</div>' +
-        catsHtml + renderizarCardOrcamentoDash(mesAnoAtual) + '</div></div>' +
-
-        // -- PAINEL DIREITO (pagamentos + devedores) --------------------
-        '<div>' + renderizarPainelPagamentos(mesAnoAtual, meses) + renderizarPainelDevedores(mesAnoAtual, meses) + '</div>' +
-
-        '</div>';
+    Dashboard.renderizar(area);
 }
 
 
@@ -1155,19 +1018,15 @@ function orcInicializarForm() {
                    'oninput="orcAtualizarTempoReal(this)" style="width:80px;font-size:11px;"></div>';
         }).join('') : '';
 
-        return '<div style="border-bottom:1px solid var(--w-06);">' +
-               // Linha da categoria
-               '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;">' +
+        return '<div class="orc-campo">' +
+               '<div class="orc-rot">' +
                (temSubs
-                   ? '<span onclick="orcToggleExpandirCat(\'' + cat.id + '\')"'
-                     + ' style="font-size:10px;color:var(--text-muted);cursor:pointer;'
-                     + 'transform:' + (expandida ? 'rotate(90deg)' : 'rotate(0deg)') + ';display:inline-block;transition:transform 0.2s;width:12px;"><svg class="ic"><use href="#i-chevr"/></svg></span>'
-                   : '<span style="width:12px;display:inline-block;"></span>') +
-               '<span style="flex:1;font-size:12px;color:var(--text-main);">' + cat.nome + alertSubcats + '</span>' +
-               (totalSubcats > 0 && orc > 0 ? '<span style="font-size:9px;color:var(--text-muted);">subs: ' + formatarMoeda(totalSubcats) + '</span>' : '') +
-               '<input type="number" step="10" min="0" class="input-quick orc-input" data-catid="' + cat.id + '"' +
-               ' value="' + (orc || '') + '" placeholder="R$ 0" ' +
-               'oninput="orcAtualizarTempoReal(this)" style="width:85px;"></div>' +
+                   ? '<span onclick="orcToggleExpandirCat(\'' + cat.id + '\')" class="orc-seta" style="transform:' + (expandida ? 'rotate(90deg)' : 'rotate(0deg)') + ';"><svg class="ic"><use href="#i-chevr"/></svg></span>'
+                   : '') +
+               '<span class="mono">' + cat.nome + alertSubcats + '</span>' +
+               (totalSubcats > 0 && orc > 0 ? '<span class="mu" style="font-size:10px;margin-left:auto;">subs: ' + formatarMoeda(totalSubcats) + '</span>' : '') + '</div>' +
+               '<input type="number" step="10" min="0" class="fld orc-input" data-catid="' + cat.id + '"' +
+               ' value="' + (orc || '') + '" placeholder="R$ 0,00" oninput="orcAtualizarTempoReal(this)">' +
                subsHtml +
                '</div>';
     }).join('');
@@ -1364,14 +1223,14 @@ function renderizarAreaOrcamento() {
           '<div style="font-size:11px;color:var(--text-muted);text-align:center;">&#x2190; Defina quanto planeja gastar em cada categoria usando o formul&#xE1;rio ao lado</div></div>'
         : '';
 
-    area.innerHTML =
+    const legado =
         '<div style="margin-bottom:24px;border-bottom:1px solid var(--w-08);padding-bottom:14px;">' +
         '<h3 style="color:var(--primary);font-size:20px;margin:0;font-weight:700;"><svg class="ic ic-t"><use href="#i-orc"/></svg>Orcamento — ' + nomeMes + '</h3>' +
         (semanasRest ? '<p style="color:var(--text-muted);font-size:12px;margin-top:4px;">' + semanasRest + ' semana(s) calendario restantes no mes</p>' : '') + '</div>' +
         resumoHtml +
         (todasCats.length > 0 ? '<div style="max-width:700px;">' + listaCatsHtml + '</div>'
             : '<p style="color:var(--text-muted);font-size:12px;max-width:700px;padding:4px 0;">"Defina or&#xE7;amentos na barra ao lado para visualizar o controle por categoria.</p>');
-
+    Orcamento.renderizar(area, legado);
 }
 
 // ── Dashboard: card resumido de orcamento ───────────────────
@@ -1444,7 +1303,7 @@ function voltarParaConfigs() {
     if (vExt) vExt.classList.add('hidden');
     const vDiag = document.getElementById('view-config-diagnostico');
     if (vDiag) vDiag.classList.add('hidden');
-    if (vCfg) vCfg.classList.remove('hidden');
+    Configs.voltar();
 }
 
 function extInicializar() {
@@ -1867,11 +1726,11 @@ function limparLogErros() {
 
 // ==== MÓDULO CONFIGURAÇÕES ====
 function abrirConfigGastosFixos() { document.getElementById('view-configs').classList.add('hidden'); document.getElementById('view-config-gastos-fixos').classList.remove('hidden'); renderizarListaRegrasGastosFixos(); }
-function voltarParaConfigsGastosFixos() { document.getElementById('view-config-gastos-fixos').classList.add('hidden'); document.getElementById('view-configs').classList.remove('hidden'); }
+function voltarParaConfigsGastosFixos() { document.getElementById('view-config-gastos-fixos').classList.add('hidden'); Configs.voltar(); }
 function abrirConfigEntradas() { /* removido — gerenciamento agora na aba Entradas */ }
-function voltarParaConfigsEntradas() { const v = document.getElementById("view-configs"); if (v) v.classList.remove("hidden"); }
+function voltarParaConfigsEntradas() { Configs.voltar(); }
 function abrirConfigCartoes() { document.getElementById('view-configs').classList.add('hidden'); document.getElementById('view-config-cartoes').classList.remove('hidden'); renderizarListaCartoes(); }
-function voltarParaConfigsCartoes() { document.getElementById('view-config-cartoes').classList.add('hidden'); document.getElementById('view-configs').classList.remove('hidden'); fecharEdicaoCartao(); }
+function voltarParaConfigsCartoes() { document.getElementById('view-config-cartoes').classList.add('hidden'); Configs.voltar(); fecharEdicaoCartao(); }
 
 
 // ==== LÓGICA DE GASTOS PONTUAIS E REGRAS DE GASTOS FIXOS ====
@@ -2404,68 +2263,7 @@ function gpSalvar() {
 
 function renderizarAreaPontuais(mesAnoAtual, meses) {
     const area = document.getElementById('area-exibicao-pontuais');
-    if (!area) return;
-    const gastosMes = db_gastos_pontuais.filter(function(g) { return g.mes_ref === mesAnoAtual && !g.origem_regra; });
-    const totalPontuais = gastosMes.reduce(function(acc, g) { return acc + g.valor; }, 0);
-
-    let totalPorPessoa = {};
-    gastosMes.forEach(function(g) {
-        g.divisao.forEach(function(d) {
-            totalPorPessoa[d.pessoa_id] = (totalPorPessoa[d.pessoa_id] || 0) + d.valor;
-        });
-    });
-
-    const pessoasHtml = Object.keys(totalPorPessoa).map(function(pId) {
-        const p = db_pessoas.find(function(x) { return x.id === pId; });
-        return `<div style="background:var(--card-bg);padding:10px 16px;border-radius:10px;border:1px solid var(--border);font-size:12px;">
-            <span style="color:var(--text-muted);">${p ? p.nome : '?'}:</span>
-            <strong style="color:var(--warning);font-size:13px;"> R$ ${totalPorPessoa[pId].toFixed(2)}</strong>
-        </div>`;
-    }).join('');
-
-    const listaHtml = gastosMes.map(function(g) {
-        const cat = db_categorias.find(function(c) { return c.id === g.cat_id; });
-        const nomesDivisao = g.divisao.map(function(d) {
-            const p = db_pessoas.find(function(x) { return x.id === d.pessoa_id; });
-            return p ? p.nome : '?';
-        }).join(', ');
-        const iconeLabel = g.origem_regra ? '<svg class="ic"><use href="#i-fixos"/></svg>' : '<svg class="ic"><use href="#i-pontual"/></svg>';
-        const tagParcela = (g.total_parcelas > 1)
-            ? '<strong style="font-size:11px;color:var(--info);font-weight:800;margin-right:5px;">' + g.parcela_num + '/' + g.total_parcelas + '</strong>'
-            : '';
-        const tagEditado = g.valor_editado
-            ? '<span style="font-size:9px;color:var(--warning);background:color-mix(in srgb, var(--warning) 14%, transparent);padding:2px 6px;border-radius:4px;margin-left:6px;">editado</span>'
-            : '';
-        const partsD = g.data ? g.data.split('-') : [];
-        const dataFmt = partsD.length === 3 ? partsD[2]+'/'+partsD[1]+'/'+partsD[0] : '';
-        const subcat = (db_categorias.find(function(cc){ return cc.id === g.cat_id; }) || {subcategorias:[]}).subcategorias.find(function(s){ return s.id === g.subcat_id; });
-        const btnEditar = g.origem_regra ? '' :
-            '<button onclick="editarGastoPontual(\'' + g.id + '\')" style="background:none;border:1px solid var(--border);color:var(--info);border-radius:6px;padding:4px 8px;cursor:pointer;font-size:11px;"><svg class="ic"><use href="#i-edit"/></svg></button>';
-        const btnDeletar = g.origem_regra
-            ? '<span style="font-size:10px;color:var(--text-muted);padding:0 8px;">fixo</span>'
-            : '<button onclick="deletarGastoPontual(\'' + g.id + '\')" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:bold;font-size:14px;"><svg class="ic"><use href="#i-x"/></svg></button>';
-        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px dashed var(--border);">'
-            + '<div style="flex:1;min-width:0;">'
-            + '<div style="font-size:14px;font-weight:600;color:var(--text-main);margin-bottom:3px;">' + tagParcela + iconeLabel + ' ' + g.desc + tagEditado + '</div>'
-            + '<div style="font-size:11px;color:var(--text-muted);">' + (cat ? cat.nome : 'Sem cat') + (subcat ? ' • ' + subcat.nome : '') + ' • ' + dataFmt + ' • ' + nomesDivisao + '</div>'
-            + '</div>'
-            + '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'
-            + btnEditar
-            + btnDeletar + '</div></div>';
-    }).join('');
-
-    area.innerHTML = `
-        <div style="margin-bottom:25px;border-bottom:1px solid var(--border);padding-bottom:15px;">
-            <h3 style="color:var(--primary);font-size:18px;margin:0;"><svg class="ic ic-t"><use href="#i-pontual"/></svg>Gastos Pontuais de ${meses[dataAtual.getMonth()]}</h3>
-        </div>
-        <div style="background:var(--card-bg);border-radius:12px;border:1px solid var(--border);overflow:hidden;max-width:700px;">
-            <div style="background:var(--surface-2);padding:20px;border-bottom:1px solid var(--border);">
-                <div style="font-size:11px;color:var(--text-muted);">TOTAL DO MES</div>
-                <div style="font-size:28px;font-weight:bold;color:var(--warning);">${formatarMoeda(totalPontuais)}</div>
-                <div style="display:flex;gap:10px;margin-top:15px;flex-wrap:wrap;">${pessoasHtml || '<span style="color:grey;font-size:11px;">Sem gastos.</span>'}</div>
-            </div>
-            <div style="padding:20px;">${listaHtml || '<p style="color:grey;font-size:12px;">Nenhum gasto pontual registrado.</p>'}</div>
-        </div>`;
+    if (area) Telas.pontuais(area, mesAnoAtual);
 }
 
 
@@ -2666,9 +2464,9 @@ function deletarCartaoEmEdicao() {
     }
 }
 function abrirConfigPessoas() { document.getElementById('view-configs').classList.add('hidden'); document.getElementById('view-config-pessoas').classList.remove('hidden'); renderizarListaPessoas(); }
-function voltarParaConfigsPessoas() { document.getElementById('view-config-pessoas').classList.add('hidden'); document.getElementById('view-configs').classList.remove('hidden'); fecharEdicaoPessoa(); }
+function voltarParaConfigsPessoas() { document.getElementById('view-config-pessoas').classList.add('hidden'); Configs.voltar(); fecharEdicaoPessoa(); }
 function abrirConfigCategorias() { document.getElementById('view-configs').classList.add('hidden'); document.getElementById('view-config-categorias').classList.remove('hidden'); renderizarListaCategorias(); }
-function voltarParaConfigsCategorias() { document.getElementById('view-config-categorias').classList.add('hidden'); document.getElementById('view-configs').classList.remove('hidden'); fecharEdicaoCategoria(); }
+function voltarParaConfigsCategorias() { document.getElementById('view-config-categorias').classList.add('hidden'); Configs.voltar(); fecharEdicaoCategoria(); }
 
 // ==== LÓGICA DE PESSOAS ====
 function salvarPessoaPrincipal() {
@@ -2789,7 +2587,7 @@ function renderizarListaCategorias() {
 
 // ==== CONTROLE MODAL LANÇAMENTO E EDIÇÃO FATURAS ====
 function abrirModalLancamento() {
-    document.getElementById('modal-titulo').innerHTML = '<svg class="ic ic-t"><use href="#i-plus"/></svg>Novo Lançamento';
+    document.getElementById('modal-titulo').textContent = 'Novo lançamento';
     document.getElementById('edit-fatura-id').value = "";
     document.getElementById('novo-lanc-desc').value = '';
     document.getElementById('novo-lanc-valor').value = '';
@@ -3831,7 +3629,7 @@ function abrirEdicaoFatura(id) {
     if (!fatura) return;
     // Se parcelado: abre modal de edição completa com todas as parcelas
     if (fatura.total_parcelas > 1) { abrirEdicaoParcelasFatura(id); return; }
-    document.getElementById('modal-titulo').innerHTML = '<svg class="ic ic-t"><use href="#i-edit"/></svg>Editar Lançamento';
+    document.getElementById('modal-titulo').textContent = 'Editar lançamento';
     document.getElementById('edit-fatura-id').value = fatura.id;
     document.getElementById('novo-lanc-destino').value = "cartao";
     
@@ -4478,144 +4276,7 @@ function mefExcluirRegra(regraId) {
 // Renderiza a lista de gastos fixos no corpo da página (somente p_principal)
 function renderizarAreaFixos(mesAnoAtual, meses) {
     const area = document.getElementById('area-exibicao-fixos');
-    if (!area) return;
-
-    // Apenas os gerados por regra fixa E onde p_principal aparece na divisão
-    const principal = db_pessoas.find(function(p) { return p.tipo === 'principal'; });
-    const idPrincipal = principal ? principal.id : 'p_principal';
-
-    const fixosMes = db_gastos_pontuais.filter(function(g) {
-        if (!g.origem_regra || g.mes_ref !== mesAnoAtual) return false;
-        return g.divisao.some(function(d) { return d.pessoa_id === idPrincipal; });
-    });
-
-    const totalMeusMes = fixosMes.reduce(function(acc, g) {
-        const minhaParte = g.divisao.find(function(d) { return d.pessoa_id === idPrincipal; });
-        return acc + (minhaParte ? minhaParte.valor : 0);
-    }, 0);
-
-    // Dívidas fixas pagas pelo cartão: aparecem aqui, mas JÁ estão somadas nas faturas (não entram de novo nos totais do mês)
-    const fixosCartao = db_faturas.filter(function(f) {
-        return f.fixo && f.mes_fatura === mesAnoAtual && f.divisao.some(function(d) { return d.pessoa_id === idPrincipal; });
-    }).sort(function(a, b) { return (a.data_compra || '').localeCompare(b.data_compra || ''); });
-    const totalMeusCartao = fixosCartao.reduce(function(acc, f) {
-        const m = f.divisao.find(function(d) { return d.pessoa_id === idPrincipal; });
-        return acc + (m ? m.valor : 0);
-    }, 0);
-
-    const totalGeral = fixosMes.reduce(function(acc, g) { return acc + g.valor; }, 0);
-
-    const listaHtml = fixosMes.map(function(g) {
-        const cat = db_categorias.find(function(c) { return c.id === g.cat_id; });
-        const minhaParte = g.divisao.find(function(d) { return d.pessoa_id === idPrincipal; });
-        const meuValor = minhaParte ? minhaParte.valor : 0;
-
-        // Outras pessoas na divisão
-        const outros = g.divisao.filter(function(d) { return d.pessoa_id !== idPrincipal; });
-        const outrosHtml = outros.map(function(d) {
-            const p = db_pessoas.find(function(x) { return x.id === d.pessoa_id; });
-            return `<span style="background:var(--surface-2);padding:2px 8px;border-radius:4px;font-size:10px;color:var(--text-muted);">
-                ${p ? p.nome : '?'}: R$ ${d.valor.toFixed(2)}
-            </span>`;
-        }).join('');
-
-        const tagEditado = g.valor_editado
-            ? '<span style="font-size:9px;color:var(--warning);background:color-mix(in srgb, var(--warning) 14%, transparent);padding:2px 6px;border-radius:4px;margin-left:6px;">editado</span>'
-            : '';
-
-        return `<div style="background:var(--card-bg);padding:16px;border-radius:12px;border:1px solid var(--border);margin-bottom:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
-                <div style="flex:1;min-width:0;">
-                    <div style="font-size:14px;font-weight:600;color:var(--text-main);margin-bottom:4px;">
-                        <svg class="ic ic-t"><use href="#i-fixos"/></svg>${g.desc}${tagEditado}
-                    </div>
-                    <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">
-                        ${cat ? cat.nome : 'Sem categoria'} &bull; Dia ${g.data.split('-')[2]}
-                    </div>
-                    ${outros.length > 0 ? '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + outrosHtml + '</div>' : ''}
-                </div>
-                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">
-                    <span style="font-size:18px;font-weight:bold;color:var(--danger);">
-                        ${formatarMoeda(meuValor)}
-                    </span>
-                    ${outros.length > 0 ? '<span style="font-size:10px;color:var(--text-muted);">Total: ' + formatarMoeda(g.valor) + '</span>' : ''}
-                    <button onclick="abrirEdicaoGastoFixo('${g.id}')"
-                        style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:4px;">
-                        <svg class="ic ic-t"><use href="#i-edit"/></svg>Editar
-                    </button>
-                </div>
-            </div>
-        </div>`;
-    }).join('');
-
-    const listaCartaoHtml = fixosCartao.map(function(f) {
-        const cat = db_categorias.find(function(c) { return c.id === f.cat_id; });
-        const cartao = db_cartoes.find(function(c) { return c.id === f.cartao_id; });
-        const m = f.divisao.find(function(d) { return d.pessoa_id === idPrincipal; });
-        const outros = f.divisao.filter(function(d) { return d.pessoa_id !== idPrincipal; });
-        const outrosHtml = outros.map(function(d) {
-            const p = db_pessoas.find(function(x) { return x.id === d.pessoa_id; });
-            return '<span style="background:var(--surface-2);padding:2px 8px;border-radius:4px;font-size:10px;color:var(--text-muted);">' + (p ? p.nome : '?') + ': R$ ' + d.valor.toFixed(2) + '</span>';
-        }).join('');
-        const parc = f.total_parcelas > 1 ? ' &bull; parcela ' + f.parcela_atual + '/' + f.total_parcelas : '';
-        return '<div style="background:var(--card-bg);padding:16px;border-radius:12px;border:1px solid var(--border);margin-bottom:10px;">' +
-            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;"><div style="flex:1;min-width:0;">' +
-            '<div style="font-size:14px;font-weight:600;color:var(--text-main);margin-bottom:4px;"><svg class="ic ic-t"><use href="#i-cartao"/></svg>' + f.desc + '</div>' +
-            '<div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">' + (cat ? cat.nome : 'Sem categoria') + ' &bull; ' + (cartao ? cartao.nome : 'Cartão') + parc + '</div>' +
-            (outros.length > 0 ? '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + outrosHtml + '</div>' : '') + '</div>' +
-            '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">' +
-            '<span style="font-size:18px;font-weight:bold;color:var(--danger);">' + formatarMoeda(m ? m.valor : 0) + '</span>' +
-            (outros.length > 0 ? '<span style="font-size:10px;color:var(--text-muted);">Total: ' + formatarMoeda(f.valor_parcela) + '</span>' : '') +
-            '<div style="display:flex;gap:6px;"><button onclick="abrirEdicaoFatura(\'' + f.id + '\')" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:11px;"><svg class="ic ic-t"><use href="#i-edit"/></svg>Editar</button>' +
-            '<button onclick="alternarFixoFatura(\'' + f.id + '\')" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:11px;">Tirar de fixos</button></div>' +
-            '</div></div></div>';
-    }).join('');
-
-    const semFixosHtml = `<div style="text-align:center;padding:60px 20px;color:var(--text-muted);">
-        <div style="font-size:40px;margin-bottom:16px;"><svg class="ic"><use href="#i-orc"/></svg></div>
-        <div style="font-size:14px;font-weight:600;margin-bottom:8px;">Nenhum gasto fixo neste mês</div>
-        <div style="font-size:12px;">Use o formulário ao lado para cadastrar gastos recorrentes.</div>
-    </div>`;
-
-    area.innerHTML = `
-        <div style="margin-bottom:25px;border-bottom:1px solid var(--border);padding-bottom:15px;">
-            <h3 style="color:var(--primary);font-size:18px;margin:0;"><svg class="ic ic-t"><use href="#i-fixos"/></svg>Gastos Fixos — ${meses[dataAtual.getMonth()]}</h3>
-        </div>
-
-        <div style="background:var(--card-bg);border-radius:12px;border:1px solid var(--border);
-                    overflow:hidden;max-width:700px;margin-bottom:25px;">
-            <div style="background:var(--surface-2);padding:20px;border-bottom:1px solid var(--border);">
-                <div style="display:flex;gap:30px;flex-wrap:wrap;">
-                    <div>
-                        <div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;">${fixosCartao.length > 0 ? 'FIXOS FORA DO CARTÃO — MINHA PARTE' : 'MINHA PARTE'}</div>
-                        <div style="font-size:26px;font-weight:bold;color:var(--danger);">${formatarMoeda(totalMeusMes)}</div>
-                    </div>
-                    ${fixosCartao.length > 0 ? `<div>
-                        <div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;">FIXOS NO CARTÃO (JÁ NA FATURA)</div>
-                        <div style="font-size:26px;font-weight:bold;color:var(--info);">${formatarMoeda(totalMeusCartao)}</div>
-                    </div>
-                    <div>
-                        <div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;">TOTAL DE FIXOS (VISÃO)</div>
-                        <div style="font-size:26px;font-weight:bold;color:var(--text-main);">${formatarMoeda(totalMeusMes + totalMeusCartao)}</div>
-                    </div>` : ''}
-                    ${totalGeral !== totalMeusMes ? `<div>
-                        <div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;">TOTAL GERAL</div>
-                        <div style="font-size:26px;font-weight:bold;color:var(--warning);">${formatarMoeda(totalGeral)}</div>
-                    </div>` : ''}
-                </div>
-            </div>
-            <div style="padding:20px;">
-                ${(fixosMes.length + fixosCartao.length) > 0 ? '' : semFixosHtml}
-                ${fixosMes.length > 0 ? listaHtml : ''}
-                ${fixosCartao.length > 0 ? `<div style="margin:18px 0 10px;padding-top:12px;border-top:1px dashed var(--border);">
-                    <div style="font-size:12px;font-weight:700;color:var(--warning);"><svg class="ic ic-t"><use href="#i-cartao"/></svg>Fixos pagos no cartão</div>
-                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Estes valores <strong>já estão somados na fatura do cartão</strong>, por isso não entram de novo no total do mês. Estão aqui só para você enxergar seus gastos fixos completos.</div>
-                </div>` + listaCartaoHtml : ''}
-            </div>
-        </div>`;
-
-    // Preenche o formulário da sidebar ao renderizar
-    preencherFormularioFixos();
+    if (area) Telas.fixos(area, mesAnoAtual);
 }
 
 // ==========================================
@@ -4625,7 +4286,7 @@ function renderizarApp() {
     verificarEGerarFixas();
     verificarEGerarGastosFixos();
     
-    const meses = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
+    const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
     const mesAnoAtual = `${dataAtual.getFullYear()}-${String(dataAtual.getMonth() + 1).padStart(2, '0')}`;
     document.getElementById('current-month-display').innerText = `${meses[dataAtual.getMonth()]} ${dataAtual.getFullYear()}`;
 
@@ -4662,257 +4323,11 @@ function renderizarApp() {
     }).join('');
     
     const areaEntradas = document.getElementById('area-exibicao-entradas');
-    if (areaEntradas) areaEntradas.innerHTML = `
-        <div style="border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 15px; max-width: 400px;">
-            <h4 style="color:var(--success); font-size: 13px; font-weight:700;"><svg class="ic ic-t"><use href="#i-entrada"/></svg>Recebimentos do Mês</h4>
-            <div style="font-size: 28px; font-weight: bold; margin-top: 5px;">${formatarMoeda(totalEntradas)}</div>
-        </div>
-        ${transacoesMes.length > 0 ? listaHtml : '<p style="color:grey; font-size:12px;">Nenhuma entrada.</p>'}
-    `;
+    if (areaEntradas) Telas.entradas(areaEntradas, mesAnoAtual);
 
     // --- ABA DE FATURAS ---
     const areaFaturas = document.getElementById('area-exibicao-faturas');
-    if (areaFaturas) {
-        // mes_fatura é o mês de PAGAMENTO — o mês que GEROU os gastos é o anterior
-        const mesGeradorIdx = dataAtual.getMonth() === 0 ? 11 : dataAtual.getMonth() - 1;
-        const mesGeradorNome = meses[mesGeradorIdx];
-        let faturasHtml = `<div style="margin-bottom: 25px; border-bottom: 1px solid var(--border); padding-bottom: 15px; width: 100%; display:flex; justify-content:space-between; align-items:flex-end; gap:14px; flex-wrap:wrap;">
-            <div>
-            <h3 style="color: var(--primary); font-size: 18px; margin: 0;"><svg class="ic ic-t"><use href="#i-receipt"/></svg>Faturas de ${meses[dataAtual.getMonth()]}</h3>
-            <p style="color: var(--text-muted); font-size: 12px; margin: 4px 0 0 0;">Gastos gerados em ${mesGeradorNome} • Pagamento em ${meses[dataAtual.getMonth()]}</p>
-            </div>
-            <button type="button" id="btnImportarFatura" class="btn-importar-fatura" onclick="abrirImportacao()"><svg class="ic ic-t" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5"/><path d="M12 17v-5"/><path d="M9.5 14.5L12 12l2.5 2.5"/></svg> Importar fatura</button>
-        </div>`;
-        faturasHtml += db_cartoes.map(c => {
-            // Busca todas as faturas deste cartão no mês
-            const todasDoMes = db_faturas.filter(f => f.cartao_id === c.id && f.mes_fatura === mesAnoAtual);
-
-            // Busca a janela configurada (data_inicio e fechamento_dia) de qualquer fatura deste cartão/mês
-            const fatRef = todasDoMes.find(function(f) { return f.data_inicio || f.fechamento_dia; });
-            const dataInicio     = fatRef && fatRef.data_inicio    ? fatRef.data_inicio    : null;
-            const dataFechamento = fatRef && fatRef.fechamento_dia ? fatRef.fechamento_dia : null;
-
-            // Filtra por janela: se janela configurada, exibe só gastos dentro dela.
-            // EXCEÇÃO: parcelados (total_parcelas > 1) sempre aparecem, independente da data —
-            // pois representam compromissos já assumidos em meses anteriores.
-            // Gastos sem data_compra também sempre aparecem (compatibilidade).
-            const transacoesCartao = todasDoMes.filter(function(f) {
-                if (!f.data_compra)        return true; // sem data: sempre exibe
-                if (f.total_parcelas > 1)  return true; // parcelado: sempre exibe
-                if (dataInicio     && f.data_compra < dataInicio)     return false;
-                if (dataFechamento && f.data_compra > dataFechamento) return false;
-                return true;
-            });
-
-            // Gastos fora da janela — apenas à vista, para avisar no cabeçalho
-            const foraJanela = dataInicio || dataFechamento
-                ? todasDoMes.filter(function(f) {
-                    if (!f.data_compra)       return false;
-                    if (f.total_parcelas > 1) return false; // parcelados não contam como "fora"
-                    if (dataInicio     && f.data_compra < dataInicio)     return true;
-                    if (dataFechamento && f.data_compra > dataFechamento) return true;
-                    return false;
-                })
-                : [];
-
-            let totalFatura = transacoesCartao.reduce((acc, t) => acc + t.valor_parcela, 0);
-
-            let totalPorPessoa = {};
-            transacoesCartao.forEach(t => t.divisao.forEach(d => totalPorPessoa[d.pessoa_id] = (totalPorPessoa[d.pessoa_id] || 0) + d.valor));
-
-            const filtroAtivo = filtroFaturaPessoa[c.id] || null;
-            let divisoesPessoasHtml = Object.keys(totalPorPessoa).map(pId => {
-                let p = db_pessoas.find(p => p.id === pId);
-                const ativo = filtroAtivo === pId;
-                return `<div onclick="toggleFiltroPessoa('${c.id}', '${pId}')" style="background:${ativo ? 'var(--accent)' : 'var(--surface-2)'};padding:6px 12px;border-radius:8px;border:1px solid ${ativo ? 'var(--info)' : 'var(--border)'};font-size:11px;cursor:pointer;transition:0.15s;">
-                    <span style="color:${ativo ? 'var(--on-accent)' : 'var(--text-muted)'};">${p ? p.nome : "..."}:</span>
-                    <strong style="color:${ativo ? 'var(--on-accent)' : 'var(--info)'};font-size:12px;"> R$ ${totalPorPessoa[pId].toFixed(2)}</strong>
-                </div>`;
-            }).join('') || '<span style="color:grey; font-size:11px;">Sem gastos.</span>';
-
-            // Aplica filtro por pessoa se houver
-            // Aplica filtro por pessoa se houver
-            const transacoesExibir = filtroAtivo
-                ? transacoesCartao.filter(function(t) {
-                    return t.divisao.some(function(d) { return d.pessoa_id === filtroAtivo; });
-                  })
-                : transacoesCartao;
-            // Separa, e dentro de cada grupo ordena cronologicamente por data_compra
-            const sortData = (a, b) => (a.data_compra || '').localeCompare(b.data_compra || '');
-            const parceladas = transacoesExibir.filter(t => t.total_parcelas > 1).sort(sortData);
-            const aVista    = transacoesExibir.filter(t => t.total_parcelas === 1).sort(sortData);
-
-            function renderItemFatura(t, isParcelada) {
-                const cat    = db_categorias.find(cat => cat.id === t.cat_id);
-                const subcat = cat ? cat.subcategorias.find(s => s.id === t.subcat_id) : null;
-                const nomesDivisao = t.divisao.map(d => db_pessoas.find(x => x.id === d.pessoa_id)?.nome || "Pessoa").join(', ');
-
-                // Data formatada: DD/MM/YYYY
-                const partsData = t.data_compra ? t.data_compra.split('-') : [];
-                const dataFormatada = partsData.length === 3 ? partsData[2] + '/' + partsData[1] + '/' + partsData[0] : '';
-
-                // Linha de detalhes: categoria • subcategoria • data • pessoas
-                const detalhes = [
-                    cat ? cat.nome : 'Sem Cat',
-                    subcat ? subcat.nome : null,
-                    dataFormatada || null,
-                    nomesDivisao
-                ].filter(Boolean).join(' &bull; ');
-
-                // Borda esquerda azul nas parceladas — sem ocupar espaço extra
-                const isEstorno  = t.valor_parcela < 0;
-                const borderStyle = isEstorno
-                    ? 'border-left: 3px solid var(--success); padding-left: 9px; margin-left: -12px;'
-                    : isParcelada
-                    ? 'border-left: 3px solid var(--info); padding-left: 9px; margin-left: -12px;'
-                    : '';
-
-                // Parcela no início do nome: negrito, cor azul, bem visível
-                const tagFixo = t.fixo ? '<strong style="font-size:10px;color:var(--warning);font-weight:800;margin-right:6px;background:color-mix(in srgb, var(--warning) 12%, transparent);padding:1px 6px;border-radius:4px;"><svg class="ic ic-t"><use href="#i-fixos"/></svg>FIXO</strong>' : '';
-                const tagParcela = isEstorno
-                    ? '<strong style="font-size:11px;color:var(--success);font-weight:800;margin-right:6px;background:color-mix(in srgb, var(--success) 12%, transparent);padding:1px 6px;border-radius:4px;"><svg class="ic ic-t"><use href="#i-undo"/></svg>ESTORNO</strong>'
-                    : isParcelada
-                    ? `<strong style="font-size:12px;color:var(--info);font-weight:800;margin-right:6px;">${t.parcela_atual}/${t.total_parcelas}</strong>`
-                    : '';
-
-                return `
-                <div onclick="toggleAcoesItem(this)"
-                     style="padding: 12px 0; border-bottom: 1px dashed var(--border); cursor:pointer;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; ${borderStyle}">
-                        <div style="min-width:0; flex:1;">
-                            <div style="font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 3px;">
-                                ${tagFixo}${tagParcela}${t.desc}
-                            </div>
-                            <div style="font-size: 11px; color: var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${detalhes}</div>
-                        </div>
-                        <div style="font-size:16px;font-weight:bold;color:var(--danger);flex-shrink:0;margin-left:12px;">${formatarMoeda(t.valor_parcela)}</div>
-                    </div>
-                    <div class="item-acoes" style="display:none; justify-content:flex-end; align-items:center; gap:10px; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-                        <input type="number" step="0.01" class="input-quick" value="${t.valor_parcela.toFixed(2)}" onchange="editarValorFatura('${t.id}', this.value)" onclick="event.stopPropagation()">
-                        <button onclick="event.stopPropagation(); alternarFixoFatura('${t.id}')" title="Mostrar (ou tirar) esta dívida na aba Gastos Fixos, sem somar duas vezes" style="background:none; border:1px solid var(--border); color:var(--warning); cursor:pointer; font-size:12px; border-radius:6px; padding:4px 8px;">${t.fixo ? '<svg class="ic ic-t"><use href="#i-fixos"/></svg>Tirar de fixos' : '<svg class="ic ic-t"><use href="#i-fixos"/></svg>Marcar fixo'}</button>
-                        <button onclick="event.stopPropagation(); abrirEdicaoFatura('${t.id}')" style="background:none; border:1px solid var(--border); color:var(--info); cursor:pointer; font-size:12px; border-radius:6px; padding:4px 8px;"><svg class="ic ic-t"><use href="#i-edit"/></svg>Editar</button>
-                        <button onclick="event.stopPropagation(); deletarFatura('${t.id}')" style="background:none; border:1px solid var(--border); color:var(--danger); cursor:pointer; font-size:12px; border-radius:6px; padding:4px 8px;"><svg class="ic ic-t"><use href="#i-x"/></svg>Excluir</button>
-                    </div>
-                </div>`;
-            }
-
-            // Parceladas PRIMEIRO, depois separador fino, depois à vista
-            let listaComprasHtml = '';
-            if (parceladas.length > 0) listaComprasHtml += parceladas.map(t => renderItemFatura(t, true)).join('');
-            if (parceladas.length > 0 && aVista.length > 0) {
-                listaComprasHtml += `<div style="display:flex;align-items:center;gap:10px;margin:8px 0;">
-                    <div style="flex:1;height:1px;background:linear-gradient(to right, var(--info), transparent);opacity:0.4;"></div>
-                    <span style="font-size:9px;color:var(--text-muted);letter-spacing:1px;flex-shrink:0;">À Vista</span>
-                    <div style="flex:1;height:1px;background:linear-gradient(to left, var(--info), transparent);opacity:0.4;"></div>
-                </div>`;
-            }
-            if (aVista.length > 0) listaComprasHtml += aVista.map(t => renderItemFatura(t, false)).join('');
-
-            // Busca datas de abrangência já salvas nas faturas deste cartão/mês
-            const fatRefCard = db_faturas.find(function(f){ return f.cartao_id === c.id && f.mes_fatura === mesAnoAtual; });
-            const dataInicioSalva   = fatRefCard ? (fatRefCard.data_inicio   || '') : '';
-            const dataFechamentoSalva = fatRefCard ? (fatRefCard.fechamento_dia || '') : '';
-            const isColapsada = faturaColapsada[c.id] || false;
-            const chevron = isColapsada ? '<svg class="ic"><use href="#i-chevr"/></svg>' : '<svg class="ic"><use href="#i-chevu"/></svg>';
-
-            return `
-                <div style="background:var(--card-bg);border-radius:12px;border:1px solid var(--border);margin-bottom:25px;overflow:hidden;width:100%;">
-                    <!-- CABEÇALHO CLICÁVEL -->
-                    <div onclick="toggleColapsarFatura('${c.id}')"
-                         style="background:var(--w-05);padding:18px 20px;border-left:5px solid ${c.cor};border-bottom:1px solid var(--border);cursor:pointer;user-select:none;transition:background 0.2s;">
-                        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
-                            <div>
-                                <div style="display:flex;align-items:center;gap:10px;">
-                                    <h4 style="margin:0;color:white;font-size:17px;font-weight:700;">${c.nome}</h4>
-                                    <span style="font-size:10px;background:color-mix(in srgb, var(--warning) 15%, transparent);color:var(--warning);padding:2px 8px;border-radius:4px;border:1px solid color-mix(in srgb, var(--warning) 25%, transparent);">Fatura de ${mesGeradorNome}</span>
-                                </div>
-                                <!-- Datas de abrangência: Início e Fechamento -->
-                                <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap;" onclick="event.stopPropagation()">
-                                    <span style="font-size:11px;color:var(--text-muted);">Vence: Dia ${c.vencimento}</span>
-                                    <span style="color:var(--text-muted);font-size:11px;">&bull;</span>
-                                    <span style="font-size:11px;color:var(--text-muted);">Início:</span>
-                                    <input type="date"
-                                        value="${dataInicioSalva}"
-                                        onchange="salvarAbrangenciaFatura('${c.id}', '${mesAnoAtual}', 'inicio', this.value)"
-                                        style="background:var(--k-30);border:1px solid var(--w-12);border-radius:6px;color:var(--success);padding:3px 7px;font-size:11px;">
-                                    <span style="font-size:11px;color:var(--text-muted);">Fecha:</span>
-                                    <input type="date"
-                                        value="${dataFechamentoSalva}"
-                                        onchange="salvarAbrangenciaFatura('${c.id}', '${mesAnoAtual}', 'fechamento', this.value)"
-                                        style="background:var(--k-30);border:1px solid var(--w-12);border-radius:6px;color:var(--warning);padding:3px 7px;font-size:11px;">
-                                </div>
-                            </div>
-                            <div style="display:flex;align-items:center;gap:12px;">
-                                <button onclick="event.stopPropagation();abrirEstorno('${c.id}','${mesAnoAtual}')"
-                                    style="background:color-mix(in srgb, var(--success) 12%, transparent);border:1px solid color-mix(in srgb, var(--success) 30%, transparent);color:var(--success);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:11px;font-weight:700;white-space:nowrap;"><svg class="ic ic-t"><use href="#i-undo"/></svg>Estorno</button>
-                                <div style="text-align:right;">
-                                    <div style="font-size:10px;color:var(--text-muted);letter-spacing:0.5px;">Total</div>
-                                    <div style="font-size:24px;font-weight:800;color:var(--danger);">${formatarMoeda(totalFatura)}</div>
-                                </div>
-                                <span id="icone-colapso-${c.id}"
-                                    style="font-size:18px;color:var(--text-muted);transition:transform 0.25s ease;display:inline-block;transform:${isColapsada ? 'rotate(-90deg)' : 'rotate(0deg)'};">
-                                    <svg class="ic"><use href="#i-chevu"/></svg>
-                                </span>
-                            </div>
-                        </div>
-                        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">${divisoesPessoasHtml}</div>
-                    </div>
-                    <!-- CORPO COLAPSÁVEL -->
-                    <div id="corpo-fatura-${c.id}" style="padding:20px;display:${isColapsada ? 'none' : 'block'};">
-                        ${foraJanela.length > 0 ? `
-                        <div style="margin-bottom:14px;">
-                            <!-- Cabeçalho do aviso — clicável -->
-                            <div onclick="toggleForaJanela('${c.id}')"
-                                 style="background:color-mix(in srgb, var(--warning) 7%, transparent);border:1px solid color-mix(in srgb, var(--warning) 20%, transparent);
-                                        border-radius:10px;padding:10px 14px;font-size:11px;color:var(--warning);
-                                        display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;">
-                                <div style="display:flex;align-items:center;gap:8px;">
-                                    <span style="font-size:14px;"><svg class="ic"><use href="#i-alert"/></svg></span>
-                                    <span>
-                                        <strong>${foraJanela.length} gasto${foraJanela.length > 1 ? 's' : ''}</strong>
-                                        fora da janela
-                                        ${dataInicio ? dataInicio.split('-').reverse().join('/') : ''}${dataInicio && dataFechamento ? ' → ' : ''}${dataFechamento ? dataFechamento.split('-').reverse().join('/') : ''}
-                                        — clique para ver
-                                    </span>
-                                </div>
-                                <span id="chevron-fora-${c.id}" style="font-size:12px;transition:transform 0.2s;"><svg class="ic"><use href="#i-chevd"/></svg></span>
-                            </div>
-                            <!-- Lista expansível dos gastos ocultos -->
-                            <div id="lista-fora-${c.id}" style="display:none;border:1px solid color-mix(in srgb, var(--warning) 15%, transparent);border-top:none;border-radius:0 0 10px 10px;overflow:hidden;">
-                                ${foraJanela.map(function(t) {
-                                    const cat = db_categorias.find(function(cat){ return cat.id === t.cat_id; });
-                                    const partsD = t.data_compra ? t.data_compra.split('-') : [];
-                                    const dataFmt = partsD.length === 3 ? partsD[2]+'/'+partsD[1]+'/'+partsD[0] : '—';
-                                    return '<div style="display:flex;justify-content:space-between;align-items:center;' +
-                                           'padding:10px 14px;border-bottom:1px solid var(--w-05);' +
-                                           'background:color-mix(in srgb, var(--warning) 4%, transparent);">' +
-                                           '<div>' +
-                                           '<div style="font-size:12px;font-weight:600;color:var(--text-main);">' + t.desc + '</div>' +
-                                           '<div style="font-size:10px;color:var(--text-muted);">' +
-                                           (cat ? cat.nome : 'Sem cat') + ' • ' + dataFmt + ' • ' +
-                                           'R$ ' + t.valor_parcela.toFixed(2) + '</div>' +
-                                           '</div>' +
-                                           '<div style="display:flex;gap:6px;">' +
-                                           '<button onclick="abrirEdicaoFatura(\'' + t.id + '\')" ' +
-                                           'style="background:color-mix(in srgb, var(--accent) 15%, transparent);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);' +
-                                           'color:var(--info);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:11px;font-weight:600;">' +
-                                           '<svg class="ic ic-t"><use href="#i-edit"/></svg>Editar</button>' +
-                                           '<button onclick="deletarFatura(\'' + t.id + '\')" ' +
-                                           'style="background:color-mix(in srgb, var(--danger) 12%, transparent);border:1px solid color-mix(in srgb, var(--danger) 28%, transparent);' +
-                                           'color:var(--danger);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:11px;font-weight:600;">' +
-                                           '<svg class="ic ic-t"><use href="#i-x"/></svg>Excluir</button>' +
-                                           '</div>' +
-                                           '</div>';
-                                }).join('')}
-                            </div>
-                        </div>` : ''}
-                        ${listaComprasHtml || '<p style="color:grey;font-size:12px;">Nenhum gasto registrado.</p>'}
-                    </div>
-                </div>`;
-        }).join('');
-        areaFaturas.innerHTML = faturasHtml;
-        // Restaurar foco no campo de busca se estava ativo
-    }
+    if (areaFaturas) Telas.faturas(areaFaturas, mesAnoAtual);
 
     // Renderiza aba de gastos pontuais
     renderizarAreaPontuais(mesAnoAtual, meses);
@@ -4920,7 +4335,9 @@ function renderizarApp() {
     // Renderiza aba de gastos fixos
     renderizarAreaFixos(mesAnoAtual, meses);
 
-    if (painelAberto === 'dashboard') renderizarDashboard();
+    if (painelAberto === 'dashboard') renderizarDashboard(); else if (window.Dashboard) Dashboard.atualizarTopo();
     if (painelAberto === 'orcamento') renderizarAreaOrcamento();
     if (painelAberto === 'relatorios' && window.Relatorios) Relatorios.renderizar();
+    const nomePrincipal = (db_pessoas.find(function(p) { return p.tipo === 'principal'; }) || {}).nome;
+    const elUsuario = document.getElementById('menuUsuario'); if (elUsuario && nomePrincipal) elUsuario.textContent = nomePrincipal;
 }

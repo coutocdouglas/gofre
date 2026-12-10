@@ -274,6 +274,17 @@ def get_versao():
     return jsonify({"versao": str(_versao_dados["n"])})
 
 
+@app.route("/api/backup/estado", methods=["GET"])
+def get_estado_backup():
+    """Só leitura: idade do último backup e se há pasta externa configurada (tela Configs)."""
+    idade = _idade_ultimo_backup()
+    return jsonify({
+        "idade_segundos": None if idade is None else int(idade),
+        "externo": bool(pasta_backup_externa()),
+        "externo_ok": ESTADO_BACKUP_EXTERNO.get("ok"),
+    })
+
+
 @app.before_request
 def antes_de_cada_requisicao():
     if request.method == "POST" and request.path.startswith("/api/"):
@@ -979,11 +990,11 @@ def iniciar_bot_telegram():
 # ============================================================
 # Aparência (tema, cor de destaque, tamanho). Fica em arquivo próprio ao lado da pasta 'memoria',
 # não no banco: assim não entra no histórico de desfazer e não mexe nos seus dados.
-APP_VERSAO = "2.7.0"
+APP_VERSAO = "2.8.0"
 PALETAS_CLARAS = ("claro", "areia", "mar", "menta")      # só para ler o arquivo das versões antigas
 APARENCIA_PADRAO = {"modo": "auto", "fundo": "nevoa", "status": "sobria", "densidade": "normal", "vidro": "on"}
 APARENCIA_VALORES = {"modo": ("claro", "escuro", "auto"),
-                     "fundo": ("nevoa", "pedra", "grafite", "linho"),
+                     "fundo": ("nevoa", "montanha", "ondas", "petalas"),
                      "status": ("sobria", "mineral", "terrosa", "classica", "custom"),
                      "densidade": ("compacta", "normal", "confortavel"),
                      "vidro": ("on", "off")}
@@ -1157,7 +1168,7 @@ def api_aparencia():
 FONTES_EXT = {".woff2": "woff2", ".woff": "woff", ".ttf": "truetype", ".otf": "opentype"}
 FONTES_PESOS = (("extralight", 200), ("semibold", 600), ("demibold", 600), ("extrabold", 800), ("light", 300),
                 ("medium", 500), ("bold", 700), ("black", 900), ("thin", 100), ("regular", 400), ("book", 400))
-FONTES_FAMILIAS = {"randomgrotesque": "Random Grotesque", "skmodernist": "Sk-Modernist"}
+FONTES_FAMILIAS = {"randomgrotesque": "RG", "rgstandard": "RG", "rg": "RG", "skmodernist": "Sk-Modernist"}
 
 
 def pasta_fontes():
