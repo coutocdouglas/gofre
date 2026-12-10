@@ -17,6 +17,9 @@ from datetime import date, datetime, timedelta
 from importacao.servico import somar_meses
 
 TOLERANCIA = 0.01
+SEM_CONTAS = ("A Pluggy não devolveu nenhuma conta para este item. Quase sempre o Client ID e o Client Secret são de outra "
+              "aplicação (use os da aplicação que tem os itens, a \"Pluggy Demo App\"); se estiverem certos, a autorização "
+              "pode ter vencido.")
 DIAS_MARGEM = 3            # diferença de dias aceita entre a data do banco e a lançada no Gofre
 DIAS_PRIMEIRA_BUSCA = 60
 DIAS_RELEITURA = 10        # ao atualizar, relê um pouco para trás (compras que mudam de "pendente" para "lançada")
@@ -243,11 +246,12 @@ def sincronizar(con, cliente, itens, hoje=None, agora=None):
     hoje = hoje or date.today()
     agora = agora or datetime.now().isoformat(timespec="seconds")
     cartoes = [dict(r) for r in con.execute("SELECT id, nome, fechamento FROM cartoes")]
-    ultima = ler_estado(con, "ultima_sincronizacao")
-    if ultima:
-        desde = (date.fromisoformat(ultima[:10]) - timedelta(days=DIAS_RELEITURA)).isoformat()
-    else:
-        desde = (hoje - timedelta(days=DIAS_PRIMEIRA_BUSCA)).isoformat()
+    def desde_da_conta(conta_id):
+        """Cada conta tem a sua leitura: a primeira vez volta 60 dias; depois, só alguns dias antes da última."""
+        lido = ler_estado(con, "lido_ate:" + conta_id)
+        if lido:
+            return (date.fromisoformat(lido[:10]) - timedelta(days=DIAS_RELEITURA)).isoformat()
+        return (hoje - timedelta(days=DIAS_PRIMEIRA_BUSCA)).isoformat()
     resumo = {"itens": [], "compras_lidas": 0}
     falhou = False
     for it in itens:
@@ -256,10 +260,12 @@ def sincronizar(con, cliente, itens, hoje=None, agora=None):
             item = cliente.item(it["id"]) or {}
             codigo = ((item.get("error") or {}).get("code") or item.get("executionStatus") or item.get("status") or "")
             contas_item = cliente.contas(it["id"])
-            if "AUTHORIZATION_EXPIRED" in str(codigo).upper() or not contas_item:
+            if "AUTHORIZATION_EXPIRED" in str(codigo).upper():
                 info["expirada"] = True
-                raise RuntimeError("A autorização deste banco no Meu Pluggy venceu ou foi removida. Renove pelo painel da Pluggy "
+                raise RuntimeError("A autorização deste banco no Meu Pluggy venceu. Renove pelo painel da Pluggy "
                                    "(Aplicações › Demo › Conectar Conta › MeuPluggy) e cole o novo id do item.")
+            if not contas_item:
+                raise RuntimeError(SEM_CONTAS)
             chave_aut = "autorizado_em:" + it["id"]
             if not ler_estado(con, chave_aut):
                 gravar_estado(con, chave_aut, _dia(item.get("createdAt")) or hoje.isoformat())
@@ -276,14 +282,17 @@ def sincronizar(con, cliente, itens, hoje=None, agora=None):
                     (c["id"], it["id"], c.get("name") or "", c.get("type") or "", cartao_id, c.get("balance"),
                      cd.get("creditLimit"), cd.get("availableCreditLimit"), _dia(cd.get("balanceDueDate")) or None, agora))
                 info["contas"] += 1
+                desde = desde_da_conta(c["id"])
                 if c.get("type") == "CREDIT" and cartao_id:
                     transacoes = cliente.transacoes(c["id"], desde)
                     linhas = agrupar(transacoes, c["id"], hoje)
                     resumo["compras_lidas"] += guardar(con, linhas, c["id"], desde, agora)
                     guardar_pagamentos(con, transacoes, c["id"], "CREDIT")
                     guardar_faturas(con, cliente.faturas(c["id"]), c["id"])
+                    gravar_estado(con, "lido_ate:" + c["id"], hoje.isoformat())
                 elif c.get("type") == "BANK":
                     guardar_pagamentos(con, cliente.transacoes(c["id"], desde), c["id"], "BANK")
+                    gravar_estado(con, "lido_ate:" + c["id"], hoje.isoformat())
         except Exception as e:                    # noqa: BLE001 — a mensagem do cliente já é amigável
             info["erro"] = str(e) or "Falha ao ler este banco."
             falhou = True

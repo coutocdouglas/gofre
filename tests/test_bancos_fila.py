@@ -133,8 +133,9 @@ def test_pendente_que_vira_lancada_nao_duplica(con):
 
 
 def test_segunda_busca_relê_alguns_dias_para_tras(con):
-    sinc(con, [])
     cli = ClienteFalso([])
+    fila.sincronizar(con, cli, ITENS, hoje=HOJE)
+    assert cli.desde == "2026-01-19"
     fila.sincronizar(con, cli, ITENS, hoje=HOJE)
     assert cli.desde == "2026-03-10"
 
@@ -384,9 +385,19 @@ def test_autorizacao_vencida_avisa_e_nao_marca_atualizado(con):
     assert fila.ler_estado(con, "ultima_sincronizacao") is None
 
 
-def test_banco_sem_contas_e_tratado_como_vencido(con):
+def test_banco_sem_contas_explica_e_nao_marca_atualizado(con):
     r = sinc(con, [], contas=[])
-    assert r["itens"][0]["expirada"] is True
+    assert "outra aplicação" in r["itens"][0]["erro"]
+    assert fila.ler_estado(con, "ultima_sincronizacao") is None
+
+
+def test_conta_nova_le_60_dias_mesmo_depois_de_outras_buscas(con):
+    fila.gravar_estado(con, "ultima_sincronizacao", "2026-03-19T10:00:00")     # busca anterior sem contas
+    cli = ClienteFalso([])
+    fila.sincronizar(con, cli, ITENS, hoje=HOJE)
+    assert cli.desde == "2026-01-19"
+    fila.sincronizar(con, cli, ITENS, hoje=HOJE)
+    assert cli.desde == "2026-03-10"
 
 
 def test_rota_faturas(appmod, con):

@@ -27,6 +27,8 @@ def resumo_contas(cliente, itens):
                     "limite": cd.get("creditLimit"), "disponivel": cd.get("availableCreditLimit"),
                     "vencimento": cd.get("balanceDueDate"),
                 })
+            if not info["contas"]:
+                info["erro"] = fila.SEM_CONTAS
         except ErroPluggy as e:
             info["erro"] = str(e)
         saida.append(info)
