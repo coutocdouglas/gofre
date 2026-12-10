@@ -78,21 +78,22 @@ Observações para a 3B:
 ### 3B: implementação no programa
 Complexidade alta (Claude Opus 5.5). Começa só depois de aprovado o resultado do teste.
 
-**Andamento (2026-12-10): partes 1, 2 e 3 de 4 publicadas na versão 2.8.6.**
+**Andamento (2026-12-10): partes 1, 2 e 3 publicadas na versão 2.8.6; parte 4 no `main` (falta publicar). Falta a parte 5.**
 - Parte 1, conexão: módulo `bancos_pluggy/` (só leitura). Tela Configurações › Bancos para colar Client ID, Client Secret e os itens, com botão Testar. As chaves ficam em `pluggy.json`, só no computador e fora do repositório.
 - Parte 2, fila: cada cartão do banco é vinculado a um cartão do Gofre (automático quando o nome não deixa dúvida). As compras ficam na fila "para classificar" (tabela `bancos_fila`). O Gofre busca ao abrir (no máximo uma vez por hora) e pelo botão "Atualizar agora", e avisa se houver compra nova. Compras já lançadas (à mão, Telegram ou PDF) ficam ocultas como "já lançada": mesmo cartão, mesmo valor e até 3 dias de diferença. Há um filtro para vê-las. Parcelas da mesma compra aparecem uma vez só; as parcelas futuras projetadas e os lançamentos futuros ficam de fora; uma compra "pendente" que vira lançada não duplica. Ao desfazer uma importação, a compra volta para a fila.
 - Parte 3, revisão: botão "Revisar e lançar" (e o aviso ao abrir) leva à mesma janela da importação de PDF, com nome e categoria sugeridos pelas regras aprendidas, divisão por pessoa e validação. Cada compra cai na fatura do seu mês. **Compra parcelada lança a parcela atual e todas as seguintes, com a mesma categoria, subcategoria e divisão** ("Esta e as seguintes", que pode ser trocado para "Só esta"); quando o banco mandar as próximas parcelas, elas já aparecem como importadas. Grava pelo mesmo caminho do PDF: Ctrl+Z desfaz e a compra volta para a fila.
-- Parte 4: pagamento de fatura, total e vencimento conferidos com o banco, Pix e pagamentos da conta do Inter, e aviso antes de a autorização vencer.
+- Parte 4, faturas e autorização: o Gofre guarda as faturas fechadas de cada cartão (total e vencimento) e os pagamentos vistos no banco (crédito no cartão ou débito na conta com "pagamento/fatura/boleto"). Fatura paga no banco (mesmo valor, de 25 dias antes até 5 dias depois do vencimento) é marcada como paga no Gofre ao abrir o programa, pelo mesmo caminho do clique (Ctrl+Z desfaz), com aviso; só as dos últimos 60 dias. O pagamento nunca entra como gasto. Configurações › Bancos mostra cada fatura fechada com o total do banco ao lado do total do Gofre ("confere" ou a diferença). A autorização conta 1 ano desde a conexão (data da Pluggy ou da primeira busca); avisa 30 dias antes, ao abrir e na tela, com o passo a passo e o botão "Já renovei". Autorização vencida (ou banco sem contas) aparece como erro claro, sem marcar como atualizado.
+- Parte 5, próxima: Pix e pagamentos da conta do Inter (revisão para Gastos Pontuais) e saldo da conta com data da atualização no Dashboard.
 
 - [x] Importar para uma tela de revisão antes de gravar, com categoria sugerida
 - [x] Compra parcelada: lançar também as parcelas seguintes com a mesma classificação
 - [x] Guardar no banco de dados os lançamentos pendentes de classificação
-- [ ] Fatura: usar a do banco quando vier; senão, calcular pelo dia de fechamento do cartão (o cálculo pelo fechamento já está feito; falta conferir com a fatura do banco)
-- [ ] Pagamento de fatura apenas marca como paga (não conta o gasto duas vezes)
+- [x] Fatura: calcular pelo dia de fechamento do cartão e conferir o total com a fatura fechada do banco
+- [x] Pagamento de fatura apenas marca como paga (não conta o gasto duas vezes)
 - [x] Evitar duplicar lançamentos manuais, do Telegram e de PDF
-- [ ] Mostrar saldo da conta e data da última atualização (já aparecem em Configurações › Bancos; falta levar ao Dashboard)
-- [ ] Avisar antes de a autorização vencer
-- [ ] Conta do Inter: importar Pix e pagamentos (parte 4)
+- [ ] Mostrar saldo da conta e data da última atualização (já aparecem em Configurações › Bancos; falta levar ao Dashboard, parte 5)
+- [x] Avisar antes de a autorização vencer
+- [ ] Conta do Inter: importar Pix e pagamentos (parte 5)
 
 ### 3C: janelas do Windows (pendências e resumo do mês)
 Complexidade média (Claude Sonnet 5.5). Prévia aprovada. O resumo funciona com os dados atuais e pode vir antes da 3B; as pendências dependem da 3B.

@@ -54,6 +54,22 @@ def criar_tabelas(con):
             criado_em       TEXT NOT NULL
         )""")
     con.execute("""
+        CREATE TABLE IF NOT EXISTS bancos_faturas (
+            conta_id    TEXT NOT NULL,
+            vencimento  TEXT NOT NULL,
+            total       REAL NOT NULL,
+            minimo      REAL,
+            PRIMARY KEY (conta_id, vencimento)
+        )""")
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS bancos_pagamentos (
+            id        TEXT PRIMARY KEY,
+            conta_id  TEXT NOT NULL,
+            data      TEXT NOT NULL,
+            valor     REAL NOT NULL,
+            descricao TEXT NOT NULL DEFAULT ''
+        )""")
+    con.execute("""
         CREATE TABLE IF NOT EXISTS bancos_estado (
             chave TEXT PRIMARY KEY,
             valor TEXT NOT NULL
@@ -106,6 +122,36 @@ def e_compra(t):
     if tipo:
         return tipo == "DEBIT"
     return float(t.get("amount") or 0) > 0
+
+
+PALAVRAS_PAGAMENTO = ("pagamento", "pagto", "pgto", "fatura", "boleto")
+
+
+def e_pagamento_de_fatura(t, tipo_conta):
+    """Pagamento visto no cartão (entra como crédito) ou na conta (sai como débito). Quem confirma é o valor."""
+    desc = normalizar(t.get("description") or t.get("descriptionRaw"))
+    if not any(p in desc.split() or p in desc for p in PALAVRAS_PAGAMENTO):
+        return False
+    if tipo_conta == "CREDIT":
+        return not e_compra(t)
+    tipo = (t.get("type") or "").upper()
+    return tipo == "DEBIT" if tipo else float(t.get("amount") or 0) < 0
+
+
+def guardar_pagamentos(con, transacoes, conta_id, tipo_conta):
+    for t in transacoes:
+        if e_pagamento_de_fatura(t, tipo_conta) and t.get("id"):
+            con.execute("INSERT OR REPLACE INTO bancos_pagamentos (id, conta_id, data, valor, descricao) VALUES (?,?,?,?,?)",
+                        (str(t["id"]), conta_id, _dia(t.get("date")), round(abs(float(t.get("amount") or 0)), 2),
+                         (t.get("description") or "")[:120]))
+
+
+def guardar_faturas(con, faturas, conta_id):
+    for f in faturas:
+        venc = _dia(f.get("dueDate"))
+        if venc and f.get("totalAmount") is not None:
+            con.execute("INSERT OR REPLACE INTO bancos_faturas (conta_id, vencimento, total, minimo) VALUES (?,?,?,?)",
+                        (conta_id, venc, round(float(f["totalAmount"]), 2), f.get("minimumPaymentAmount")))
 
 
 def converter(t, conta_id):
@@ -205,9 +251,19 @@ def sincronizar(con, cliente, itens, hoje=None, agora=None):
     resumo = {"itens": [], "compras_lidas": 0}
     falhou = False
     for it in itens:
-        info = {"rotulo": it["rotulo"], "erro": None, "contas": 0}
+        info = {"rotulo": it["rotulo"], "erro": None, "contas": 0, "expirada": False}
         try:
-            for c in cliente.contas(it["id"]):
+            item = cliente.item(it["id"]) or {}
+            codigo = ((item.get("error") or {}).get("code") or item.get("executionStatus") or item.get("status") or "")
+            contas_item = cliente.contas(it["id"])
+            if "AUTHORIZATION_EXPIRED" in str(codigo).upper() or not contas_item:
+                info["expirada"] = True
+                raise RuntimeError("A autorização deste banco no Meu Pluggy venceu ou foi removida. Renove pelo painel da Pluggy "
+                                   "(Aplicações › Demo › Conectar Conta › MeuPluggy) e cole o novo id do item.")
+            chave_aut = "autorizado_em:" + it["id"]
+            if not ler_estado(con, chave_aut):
+                gravar_estado(con, chave_aut, _dia(item.get("createdAt")) or hoje.isoformat())
+            for c in contas_item:
                 cd = c.get("creditData") or {}
                 existente = con.execute("SELECT cartao_id FROM bancos_vinculos WHERE conta_id = ?", (c["id"],)).fetchone()
                 cartao_id = existente[0] if existente else (
@@ -221,8 +277,13 @@ def sincronizar(con, cliente, itens, hoje=None, agora=None):
                      cd.get("creditLimit"), cd.get("availableCreditLimit"), _dia(cd.get("balanceDueDate")) or None, agora))
                 info["contas"] += 1
                 if c.get("type") == "CREDIT" and cartao_id:
-                    linhas = agrupar(cliente.transacoes(c["id"], desde), c["id"], hoje)
+                    transacoes = cliente.transacoes(c["id"], desde)
+                    linhas = agrupar(transacoes, c["id"], hoje)
                     resumo["compras_lidas"] += guardar(con, linhas, c["id"], desde, agora)
+                    guardar_pagamentos(con, transacoes, c["id"], "CREDIT")
+                    guardar_faturas(con, cliente.faturas(c["id"]), c["id"])
+                elif c.get("type") == "BANK":
+                    guardar_pagamentos(con, cliente.transacoes(c["id"], desde), c["id"], "BANK")
         except Exception as e:                    # noqa: BLE001 — a mensagem do cliente já é amigável
             info["erro"] = str(e) or "Falha ao ler este banco."
             falhou = True
@@ -372,3 +433,69 @@ def montar_revisao(con, hoje=None):
     return {"fatura": {"emissor": "banco", "secoes": secoes, "total_fatura": total, "conferencia": {},
                        "mes_fatura": min((k[0] for k in grupos), default="")},
             "mapeamento": mapeamento, "sugestoes": sugestoes, "extras": extras}
+
+
+# ---------- parte 4: faturas do banco x Gofre, fatura paga e autorização ----------
+DIAS_ANTES_VENC = 25       # pagamento aceito de até 25 dias antes do vencimento
+DIAS_DEPOIS_VENC = 5       # ... até 5 dias depois
+VALIDADE_AUTORIZACAO = 365
+AVISAR_ANTES = 30
+
+
+def faturas_do_banco(con, hoje=None, meses_atras=3):
+    """Faturas fechadas de cada cartão vinculado, com o total do Gofre ao lado e se já foram pagas no banco.
+    No Gofre, a fatura do mês M vence no dia de vencimento do cartão em M: mês da fatura = mês do vencimento."""
+    hoje = hoje or date.today()
+    limite = somar_meses(hoje.isoformat()[:7], -meses_atras)
+    pagamentos = [dict(r) for r in con.execute("SELECT * FROM bancos_pagamentos ORDER BY data")]
+    usados = set()
+    saida = []
+    for r in con.execute(
+            "SELECT f.conta_id, f.vencimento, f.total, f.minimo, v.cartao_id, c.nome AS cartao_nome "
+            "FROM bancos_faturas f JOIN bancos_vinculos v ON v.conta_id = f.conta_id "
+            "JOIN cartoes c ON c.id = v.cartao_id ORDER BY f.vencimento"):
+        f = dict(r)
+        mes = f["vencimento"][:7]
+        if mes < limite:
+            continue
+        gofre = con.execute("SELECT COALESCE(SUM(valor_parcela), 0) FROM faturas WHERE cartao_id = ? AND mes_fatura = ?",
+                            (f["cartao_id"], mes)).fetchone()[0]
+        f["mes"] = mes
+        f["total_gofre"] = round(float(gofre or 0), 2)
+        f["diferenca"] = round(f["total"] - f["total_gofre"], 2)
+        f["confere"] = abs(f["diferenca"]) <= TOLERANCIA
+        f["pago_em"] = None
+        venc = _data(f["vencimento"])
+        if f["total"] <= TOLERANCIA:
+            f["pago_em"] = f["vencimento"]           # fatura zerada: nada a pagar
+        else:
+            for p in pagamentos:
+                d = _data(p["data"])
+                if p["id"] in usados or not d or abs(p["valor"] - f["total"]) > TOLERANCIA:
+                    continue
+                if venc - timedelta(days=DIAS_ANTES_VENC) <= d <= venc + timedelta(days=DIAS_DEPOIS_VENC):
+                    usados.add(p["id"])
+                    f["pago_em"] = p["data"]
+                    break
+        saida.append(f)
+    return saida
+
+
+def autorizacoes(con, itens, hoje=None):
+    """Quando vence a autorização de cada banco (1 ano a partir da conexão) e se já é hora de avisar."""
+    hoje = hoje or date.today()
+    saida = []
+    for it in itens:
+        inicio = _data(ler_estado(con, "autorizado_em:" + it["id"]) or "")
+        if not inicio:
+            continue
+        vence = inicio + timedelta(days=VALIDADE_AUTORIZACAO)
+        faltam = (vence - hoje).days
+        saida.append({"rotulo": it["rotulo"], "item_id": it["id"], "vence_em": vence.isoformat(), "faltam_dias": faltam,
+                      "avisar": faltam <= AVISAR_ANTES})
+    return saida
+
+
+def renovar_autorizacao(con, item_id, data_iso=None):
+    """Depois de renovar no painel da Pluggy: recomeça a contagem de 1 ano."""
+    gravar_estado(con, "autorizado_em:" + item_id, data_iso or date.today().isoformat())

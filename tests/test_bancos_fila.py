@@ -19,9 +19,10 @@ def tx(i, valor, data, desc="LOJA TESTE", tipo="DEBIT", parcela=None, total=None
 
 
 class ClienteFalso:
-    def __init__(self, transacoes, contas=None, erro=None):
+    def __init__(self, transacoes, contas=None, erro=None, faturas=None, item=None, tx_conta=None):
         self._tx, self.erro = transacoes, erro
-        self._contas = contas or [{"id": CONTA, "name": "CARTAO FICTICIO", "type": "CREDIT", "balance": 500,
+        self._faturas, self._item, self._tx_conta = faturas or [], item or {}, tx_conta or []
+        self._contas = contas if contas is not None else [{"id": CONTA, "name": "CARTAO FICTICIO", "type": "CREDIT", "balance": 500,
                                    "creditData": {"creditLimit": 3000, "availableCreditLimit": 2500,
                                                   "balanceDueDate": "2026-04-10T00:00:00.000Z"}},
                                   {"id": "conta-corrente", "name": "CONTA FICTICIA", "type": "BANK", "balance": 80}]
@@ -32,9 +33,15 @@ class ClienteFalso:
             raise self.erro
         return self._contas
 
+    def item(self, item_id):
+        return self._item
+
+    def faturas(self, conta_id):
+        return self._faturas
+
     def transacoes(self, conta_id, desde):
         self.desde = desde
-        return self._tx
+        return self._tx if conta_id == CONTA else self._tx_conta
 
 
 @pytest.fixture()
@@ -306,3 +313,86 @@ def test_confirmar_recusa_mes_invalido_por_item(appmod, client, base):
             "divisao": [{"pessoa_id": "p_eu", "valor": 10}], "mes_fatura": "março"}
     r = client.post("/api/importacao/confirmar", json={"mes_fatura": "2026-03", "itens": [item]}).get_json()
     assert r["ok"] is False and "mês" in r["mensagem"]
+
+
+# ---------- parte 4: faturas, pagamento e autorização ----------
+def fat(venc, total):
+    return {"dueDate": venc + "T00:00:00.000Z", "totalAmount": total, "minimumPaymentAmount": round(total * 0.15, 2)}
+
+
+def test_fatura_paga_pelo_credito_no_cartao(con):
+    lancar(con, "x1", 300, "2026-02-20")                              # mes_fatura 2026-03 (ver lancar)
+    sinc(con, [tx("pg", -300, "2026-03-09", "PAGAMENTO RECEBIDO", tipo="CREDIT")], faturas=[fat("2026-03-10", 300)])
+    f = fila.faturas_do_banco(con, HOJE)[0]
+    assert (f["mes"], f["cartao_id"], f["pago_em"]) == ("2026-03", "car_1", "2026-03-09")
+    assert f["confere"] and f["total_gofre"] == 300
+
+
+def test_fatura_paga_pela_conta_corrente(con):
+    sinc(con, [], faturas=[fat("2026-03-10", 1234.56)],
+         tx_conta=[tx("pix", -50, "2026-03-08", "PIX ENVIADO"), tx("pf", -1234.56, "2026-03-10", "PAGAMENTO FATURA CARTAO")])
+    f = fila.faturas_do_banco(con, HOJE)[0]
+    assert f["pago_em"] == "2026-03-10"
+    assert not f["confere"] and f["diferenca"] == 1234.56              # nada lançado no Gofre nesse mês
+
+
+def test_pagamento_de_outro_valor_nao_marca_como_paga(con):
+    sinc(con, [tx("pg", -100, "2026-03-09", "PAGAMENTO PARCIAL", tipo="CREDIT")], faturas=[fat("2026-03-10", 300)])
+    assert fila.faturas_do_banco(con, HOJE)[0]["pago_em"] is None
+
+
+def test_pagamento_fora_do_prazo_nao_conta(con):
+    sinc(con, [tx("pg", -300, "2026-01-02", "PAGAMENTO", tipo="CREDIT")], faturas=[fat("2026-03-10", 300)])
+    assert fila.faturas_do_banco(con, HOJE)[0]["pago_em"] is None
+
+
+def test_um_pagamento_quita_uma_fatura_so(con):
+    sinc(con, [tx("pg", -300, "2026-03-09", "PAGAMENTO", tipo="CREDIT")],
+         faturas=[fat("2026-02-10", 300), fat("2026-03-10", 300)])
+    pagas = [f["pago_em"] for f in fila.faturas_do_banco(con, HOJE)]
+    assert pagas.count("2026-03-09") == 1
+
+
+def test_pagamento_nao_entra_como_compra(con):
+    sinc(con, [tx("pg", -300, "2026-03-09", "PAGAMENTO", tipo="CREDIT")], faturas=[fat("2026-03-10", 300)])
+    assert fila.listar(con, HOJE) == []
+
+
+def test_fatura_de_cartao_sem_vinculo_nao_aparece(con):
+    sinc(con, [], faturas=[fat("2026-03-10", 300)])
+    fila.vincular(con, CONTA, None)
+    assert fila.faturas_do_banco(con, HOJE) == []
+
+
+def test_autorizacao_conta_um_ano_e_avisa_30_dias_antes(con):
+    sinc(con, [], item={"createdAt": "2025-04-15T10:00:00.000Z"})
+    a = fila.autorizacoes(con, ITENS, HOJE)[0]
+    assert a["vence_em"] == "2026-04-15" and a["faltam_dias"] == 26 and a["avisar"] is True
+    fila.renovar_autorizacao(con, ITENS[0]["id"], "2026-03-20")
+    a = fila.autorizacoes(con, ITENS, HOJE)[0]
+    assert a["avisar"] is False and a["vence_em"] == "2027-03-20"
+
+
+def test_sem_data_da_pluggy_conta_da_primeira_busca(con):
+    sinc(con, [])
+    assert fila.autorizacoes(con, ITENS, HOJE)[0]["vence_em"] == "2027-03-20"
+
+
+def test_autorizacao_vencida_avisa_e_nao_marca_atualizado(con):
+    r = sinc(con, [], item={"error": {"code": "USER_AUTHORIZATION_EXPIRED"}})
+    assert r["itens"][0]["expirada"] is True and "Renove" in r["itens"][0]["erro"]
+    assert fila.ler_estado(con, "ultima_sincronizacao") is None
+
+
+def test_banco_sem_contas_e_tratado_como_vencido(con):
+    r = sinc(con, [], contas=[])
+    assert r["itens"][0]["expirada"] is True
+
+
+def test_rota_faturas(appmod, con):
+    from bancos_pluggy import config as cfg_mod
+    cfg_mod.salvar(appmod.pasta_config(), {"client_id": "a", "client_secret": "b", "itens": ITENS})
+    sinc(con, [], faturas=[fat(date.today().isoformat(), 0)])
+    r = _http(appmod, ClienteFalso([])).get("/api/pluggy/faturas").get_json()
+    assert r["faturas"][0]["pago_em"] == date.today().isoformat()     # fatura zerada já conta como paga
+    assert r["autorizacoes"][0]["rotulo"] == "Banco Ficticio"

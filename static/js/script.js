@@ -305,6 +305,7 @@ async function carregarTabelas() {
         const resPP  = await fetch('/api/pagamentos_pessoas'); db_pagamentos_pessoas = await resPP.json();
         const resOrc = await fetch('/api/orcamentos');         db_orcamentos         = await resOrc.json();
         const resMF  = await fetch('/api/meses_fechados');     db_meses_fechados     = await resMF.json();
+        window._dadosProntos = true;
     } catch (e) { console.error("Erro ao carregar dados:", e); }
 }
 

@@ -18,6 +18,21 @@
         },
         situacao(s) { return { nova: 'Nova', ja_existe: 'Já lançada', importada: 'Importada', ignorada: 'Ignorada' }[s] || s; },
         parcela(i) { return i.total_parcelas > 1 ? ' · ' + i.parcela_atual + '/' + i.total_parcelas : ''; },
+        mes(m) {                                      // '2026-12' -> 'dez/2026'
+            const n = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+            return m ? n[parseInt(m.slice(5, 7), 10) - 1] + '/' + m.slice(0, 4) : '';
+        },
+        // Faturas pagas no banco que ainda não estão marcadas como pagas no Gofre (só as recentes).
+        faturasParaMarcar(faturas, pagos, hojeIso) {
+            const limite = new Date(new Date(hojeIso + 'T00:00:00').getTime() - 60 * 864e5).toISOString().slice(0, 10);
+            return (faturas || []).filter(f => f.pago_em && f.vencimento >= limite &&
+                !(pagos || []).some(p => p.cartao_id === f.cartao_id && p.mes === f.mes && p.pago));
+        },
+        textoAutorizacao(a) {
+            if (a.faltam_dias < 0) return 'A autorização do ' + a.rotulo + ' no Meu Pluggy venceu.';
+            if (a.faltam_dias === 0) return 'A autorização do ' + a.rotulo + ' no Meu Pluggy vence hoje.';
+            return 'A autorização do ' + a.rotulo + ' no Meu Pluggy vence em ' + a.faltam_dias + (a.faltam_dias === 1 ? ' dia.' : ' dias.');
+        },
         avisoAbertura(r) {                            // texto do aviso ao abrir o programa (ou nada)
             const n = r && r.contagem ? r.contagem.nova : 0;
             return n ? (n === 1 ? '1 compra nova do banco para classificar.' : n + ' compras novas do banco para classificar.') : '';
@@ -27,7 +42,7 @@
     if (typeof document === 'undefined') return;
 
     const esc = PURO.esc;
-    let estado = null, mensagem = '', resultado = null, contas = null, cartoes = [], filaDados = null, verTodas = false, buscando = false;
+    let estado = null, mensagem = '', resultado = null, contas = null, cartoes = [], filaDados = null, verTodas = false, buscando = false, faturasDados = null;
 
     async function carregar() {
         try { estado = await (await fetch('/api/pluggy/status')).json(); } catch (e) { estado = null; }
@@ -36,9 +51,10 @@
     }
     async function carregarFila() {
         try {
-            const [v, f] = await Promise.all([fetch('/api/pluggy/vinculos').then(r => r.json()), fetch('/api/pluggy/fila').then(r => r.json())]);
-            contas = v.contas; cartoes = v.cartoes; filaDados = f;
-        } catch (e) { contas = null; filaDados = null; }
+            const [v, f, ft] = await Promise.all([fetch('/api/pluggy/vinculos').then(r => r.json()), fetch('/api/pluggy/fila').then(r => r.json()),
+                fetch('/api/pluggy/faturas').then(r => r.json())]);
+            contas = v.contas; cartoes = v.cartoes; filaDados = f; faturasDados = ft;
+        } catch (e) { contas = null; filaDados = null; faturasDados = null; }
         desenhar();
     }
     function contasHtml() {
@@ -51,6 +67,30 @@
               '<select class="form-control" style="flex:1" aria-label="Cartão do Gofre" onchange="Bancos.vincular(\'' + esc(c.conta_id) + '\', this.value)">' + opcoes(c.cartao_id) + '</select></div>'
             : '<div class="tg-nota"><b style="color:var(--text-main)">' + esc(c.nome) + '</b> · Saldo ' + PURO.moeda(c.saldo) + '</div>').join('') +
             '<div class="tg-nota">Escolha em qual cartão do Gofre entram as compras de cada cartão do banco.</div></div>';
+    }
+    function pagaNoGofre(f) { return typeof isPagoFatura === 'function' && isPagoFatura(f.cartao_id, f.mes); }
+    function faturasHtml() {
+        const fs = (faturasDados && faturasDados.faturas || []).slice().reverse();
+        if (!fs.length) return '';
+        return '<div class="tg-caixa"><b style="font-size:13px">Faturas fechadas: banco × Gofre</b>' + fs.map(f =>
+            '<div class="tg-linha" style="align-items:center"><div class="tg-nota" style="flex:1;margin:0"><b style="color:var(--text-main)">' +
+            esc(f.cartao_nome) + ' · ' + PURO.mes(f.mes) + '</b> · vence ' + PURO.data(f.vencimento) +
+            '<br>Banco ' + PURO.moeda(f.total) + ' · Gofre ' + PURO.moeda(f.total_gofre) + ' · ' +
+            (f.confere ? 'confere' : '<b style="color:var(--danger)">diferença ' + PURO.moeda(f.diferenca) + '</b>') +
+            '<br>' + (f.pago_em ? 'Paga no banco em ' + PURO.data(f.pago_em) : 'Pagamento ainda não visto no banco') +
+            (pagaNoGofre(f) ? ' · marcada como paga no Gofre' : '') + '</div>' +
+            (f.pago_em && !pagaNoGofre(f) ? '<button class="btn-blue tg-sec" style="flex:none;padding:6px 10px" onclick="Bancos.marcarPaga(\'' +
+                esc(f.cartao_id) + '\', \'' + esc(f.mes) + '\')">Marcar paga</button>' : '') + '</div>').join('') +
+            '<div class="tg-nota">Só aparecem faturas já fechadas. A diferença costuma ser compra ainda não lançada no Gofre ou lançada em outro mês.</div></div>';
+    }
+    function autorizacoesHtml() {
+        const as = faturasDados && faturasDados.autorizacoes || [];
+        if (!as.length) return '';
+        return '<div class="tg-caixa"><b style="font-size:13px">Autorização do Meu Pluggy</b>' + as.map(a =>
+            '<div class="tg-linha" style="align-items:center"><div class="tg-nota" style="flex:1;margin:0"><b style="color:var(--text-main)">' + esc(a.rotulo) +
+            '</b> · vale até ' + PURO.data(a.vence_em) + (a.avisar ? '<br><b style="color:var(--danger)">' + esc(PURO.textoAutorizacao(a)) + '</b>' : '') + '</div>' +
+            (a.avisar ? '<button class="btn-blue tg-sec" style="flex:none;padding:6px 10px" onclick="Bancos.renovada(\'' + esc(a.item_id) + '\')">Já renovei</button>' : '') + '</div>').join('') +
+            '<div class="tg-nota">Para renovar: em dashboard.pluggy.ai › Aplicações › Demo › Conectar Conta › MeuPluggy. Se o id do item mudar, troque-o abaixo.</div></div>';
     }
     function filaHtml() {
         if (!filaDados) return '';
@@ -94,7 +134,7 @@
         if (!estado) { c.innerHTML = '<div class="tg-nota">Não consegui consultar o programa agora.</div>'; return; }
         const e = estado;
         const pronto = e.segredo_definido && e.itens.length;
-        c.innerHTML = (pronto ? filaHtml() + contasHtml() + '<div class="mono" style="margin:18px 0 8px">Chaves e itens</div>' : '') +
+        c.innerHTML = (pronto ? filaHtml() + faturasHtml() + contasHtml() + autorizacoesHtml() + '<div class="mono" style="margin:18px 0 8px">Chaves e itens</div>' : '') +
             '<div class="tg-caixa"><b style="font-size:13px">Como configurar</b><ol class="tg-passos">' +
             '<li>Em <b>meu.pluggy.ai</b>, conecte seus bancos.</li>' +
             '<li>Em <b>dashboard.pluggy.ai</b> › Aplicações, abra sua aplicação, clique em <b>Demo</b> › <b>Conectar Conta</b> e escolha <b>MeuPluggy</b>.</li>' +
@@ -178,6 +218,15 @@
         await carregarFila();
     }
     function alternar() { verTodas = !verTodas; desenhar(); }
+    function marcarPaga(cartao_id, mes) {
+        if (typeof togglePagoFatura === 'function' && !isPagoFatura(cartao_id, mes)) togglePagoFatura(cartao_id, mes);
+        setTimeout(desenhar, 300);
+    }
+    async function renovada(item_id) {
+        if (!confirm('Você já renovou a autorização deste banco no painel da Pluggy? A contagem de 1 ano recomeça hoje.')) return;
+        await enviar('/api/pluggy/autorizacao/renovada', { item_id });
+        await carregarFila();
+    }
     function abrir() {
         document.getElementById('view-configs').classList.add('hidden');
         document.getElementById('view-config-bancos').classList.remove('hidden');
@@ -189,25 +238,55 @@
         Configs.voltar();
     }
     function recarregar() { const v = document.getElementById('view-config-bancos'); if (v && !v.classList.contains('hidden')) carregarFila(); }
-    global.Bancos = { abrir, voltar, salvar, testar, adicionar, remover, limpar, atualizar, vincular, ignorar, alternar, recarregar };
+    global.Bancos = { abrir, voltar, salvar, testar, adicionar, remover, limpar, atualizar, vincular, ignorar, alternar, recarregar, marcarPaga, renovada };
     global.abrirBancos = abrir;
 
-    // Ao abrir o programa: busca compras novas (no máximo uma vez por hora) e avisa se houver algo para classificar.
-    function aoAbrir() {
-        setTimeout(() => {
-            fetch('/api/pluggy/sincronizar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-                .then(r => r.json()).then(r => {
-                    const texto = PURO.avisoAbertura(r);
-                    if (!texto) return;
-                    const t = document.createElement('div');
-                    t.className = 'toast-atualizacao';
-                    t.style.bottom = '84px';
-                    t.innerHTML = '<span class="ta-msg">' + esc(texto) + ' <a href="#">Ver</a></span><button type="button" class="ta-fechar" title="Depois" aria-label="Fechar">×</button>';
-                    t.querySelector('a').onclick = ev => { ev.preventDefault(); t.remove(); global.abrirImportacaoBanco(); };
-                    t.querySelector('.ta-fechar').onclick = () => t.remove();
-                    document.body.appendChild(t);
-                }).catch(() => { });
-        }, 4000);
+    // Ao abrir o programa: busca compras novas (no máximo uma vez por hora), marca como pagas as faturas
+    // pagas no banco (pelo mesmo caminho do clique, então Ctrl+Z desfaz) e avisa da autorização perto de vencer.
+    function esperarDados(limite) {
+        return new Promise(ok => {
+            const t0 = Date.now();
+            (function ver() { if (global._dadosProntos || Date.now() - t0 > limite) ok(!!global._dadosProntos); else setTimeout(ver, 300); })();
+        });
+    }
+    function mostrarAviso(linhas, comRevisao) {
+        if (!linhas.length) return;
+        const t = document.createElement('div');
+        t.className = 'toast-atualizacao';
+        t.style.bottom = '84px';
+        t.innerHTML = '<span class="ta-msg">' + linhas.map(esc).join('<br>') + (comRevisao ? ' <a href="#">Ver</a>' : '') +
+            '</span><button type="button" class="ta-fechar" title="Depois" aria-label="Fechar">×</button>';
+        const link = t.querySelector('a');
+        if (link) link.onclick = ev => { ev.preventDefault(); t.remove(); global.abrirImportacaoBanco(); };
+        t.querySelector('.ta-fechar').onclick = () => t.remove();
+        document.body.appendChild(t);
+    }
+    async function aoAbrir() {
+        await new Promise(ok => setTimeout(ok, 4000));
+        let r;
+        try { r = await (await fetch('/api/pluggy/sincronizar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json(); }
+        catch (e) { return; }
+        if (!r || r.erro === 'nao_configurado') return;
+        const linhas = [];
+        ((r.resumo || {}).itens || []).filter(i => i.expirada).forEach(i => linhas.push(i.erro));
+        let ft = null;
+        try { ft = await (await fetch('/api/pluggy/faturas')).json(); } catch (e) { }
+        if (ft && await esperarDados(20000) && typeof db_pagamentos_fatura !== 'undefined') {
+            const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+            const marcar = PURO.faturasParaMarcar(ft.faturas, db_pagamentos_fatura, hoje);
+            if (marcar.length) {
+                marcar.forEach(f => {
+                    const p = db_pagamentos_fatura.find(x => x.cartao_id === f.cartao_id && x.mes === f.mes);
+                    if (p) p.pago = true; else db_pagamentos_fatura.push({ cartao_id: f.cartao_id, mes: f.mes, pago: true });
+                    linhas.push('Fatura ' + f.cartao_nome + ' de ' + PURO.mes(f.mes) + ' marcada como paga (paga no banco em ' + PURO.data(f.pago_em).slice(0, 5) + ').');
+                });
+                await sincronizarPagamentosFatura();
+            }
+            (ft.autorizacoes || []).filter(a => a.avisar).forEach(a => linhas.push(PURO.textoAutorizacao(a) + ' Renove em Configurações › Bancos.'));
+        }
+        const novas = PURO.avisoAbertura(r);
+        if (novas) linhas.unshift(novas);
+        mostrarAviso(linhas, !!novas);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aoAbrir); else aoAbrir();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

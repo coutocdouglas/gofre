@@ -152,6 +152,21 @@ def criar_blueprint(pasta_config, conectar=None, fabrica_cliente=Cliente):
             con.commit()
             return jsonify({"ok": True, **_estado_fila(con)})
 
+    @bp.route("/faturas", methods=["GET"])
+    def faturas():
+        """Faturas do banco x Gofre, faturas pagas no banco e vencimento da autorização de cada banco."""
+        cfg = cfg_mod.carregar(pasta_config())
+        with conectar() as con:
+            return jsonify({"faturas": fila.faturas_do_banco(con), "autorizacoes": fila.autorizacoes(con, cfg["itens"])})
+
+    @bp.route("/autorizacao/renovada", methods=["POST"])
+    def autorizacao_renovada():
+        item_id = str((request.get_json(silent=True) or {}).get("item_id") or "")
+        with conectar() as con:
+            fila.renovar_autorizacao(con, item_id)
+            con.commit()
+        return jsonify({"ok": True})
+
     @bp.route("/vinculos", methods=["GET"])
     def listar_vinculos():
         with conectar() as con:
