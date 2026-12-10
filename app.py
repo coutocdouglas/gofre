@@ -990,7 +990,7 @@ def iniciar_bot_telegram():
 # ============================================================
 # Aparência (tema, cor de destaque, tamanho). Fica em arquivo próprio ao lado da pasta 'memoria',
 # não no banco: assim não entra no histórico de desfazer e não mexe nos seus dados.
-APP_VERSAO = "2.8.4"
+APP_VERSAO = "2.8.5"
 PALETAS_CLARAS = ("claro", "areia", "mar", "menta")      # só para ler o arquivo das versões antigas
 APARENCIA_PADRAO = {"modo": "auto", "fundo": "nevoa", "status": "sobria", "densidade": "normal", "vidro": "on"}
 APARENCIA_VALORES = {"modo": ("claro", "escuro", "auto"),
