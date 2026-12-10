@@ -431,6 +431,7 @@ function abrirPainel(idPainel) {
     const vcd = document.getElementById('view-config-diagnostico'); if (vcd) vcd.classList.add('hidden');
     const vca = document.getElementById('view-config-aparencia'); if (vca) vca.classList.add('hidden');
     const vct = document.getElementById('view-config-telegram'); if (vct) vct.classList.add('hidden');
+    const vcb = document.getElementById('view-config-bancos'); if (vcb) vcb.classList.add('hidden');
     // view-config-entradas removido
     const vcp = document.getElementById('view-config-pessoas');    if (vcp) vcp.classList.add('hidden');
     const vcat = document.getElementById('view-config-categorias'); if (vcat) vcat.classList.add('hidden');

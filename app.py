@@ -950,6 +950,14 @@ app.register_blueprint(_criar_bp_ia(pasta_config))
 
 
 # ============================================================
+# BANCOS PELO MEU PLUGGY (somente leitura; chaves só no computador)
+# ============================================================
+from bancos_pluggy.rotas import criar_blueprint as _criar_bp_pluggy  # noqa: E402
+
+app.register_blueprint(_criar_bp_pluggy(pasta_config))
+
+
+# ============================================================
 # BOT DO TELEGRAM (lançar gastos de cartão pelo celular)
 # ============================================================
 from telegram_bot import dados as _tg_dados  # noqa: E402

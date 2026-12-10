@@ -125,6 +125,15 @@
         <div id="view-configs" class="hidden"></div>
 
 
+        <div id="view-config-bancos" class="hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+                <button onclick="Bancos.voltar()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;font-weight:600;"><svg class="ic ic-t"><use href="#i-chevl"/></svg>Voltar</button>
+                <h3 style="color:var(--primary);margin:0;font-size:15px;"><svg class="ic ic-t"><use href="#i-link"/></svg>Bancos</h3>
+                <span style="width:50px;"></span>
+            </div>
+            <div id="conteudoBancos"></div>
+        </div>
+
         <div id="view-config-telegram" class="hidden">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
                 <button onclick="Telegram.voltar()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;font-weight:600;"><svg class="ic ic-t"><use href="#i-chevl"/></svg>Voltar</button>
@@ -462,6 +471,7 @@
     <script src="{{ url_for('static', filename='js/telas.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ia.js') }}"></script>
     <script src="{{ url_for('static', filename='js/telegram.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/bancos.js') }}"></script>
     <script src="{{ url_for('static', filename='js/importacao.js') }}"></script>
 </body>
 </html>

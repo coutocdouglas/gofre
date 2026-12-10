@@ -25,3 +25,7 @@ node_modules/
 build/
 dist/
 instalador/
+
+# Chaves da Pluggy (só no computador)
+pluggy.json
+pluggy.json.tmp

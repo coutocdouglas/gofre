@@ -21,7 +21,7 @@
         ['cartoes', USO('i-cartao'), 'Cartões', 'Fechamento, vencimento e cor', 'abrirConfigCartoes'],
         ['pessoas', USO('i-users'), 'Pessoas', 'Quem divide gastos com você', 'abrirConfigPessoas'],
         ['categorias', USO('i-folder'), 'Categorias', 'Categorias e subcategorias', 'abrirConfigCategorias'],
-        ['bancos', SVG('<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'), 'Bancos', 'Inter e XP pelo Meu Pluggy', null],
+        ['bancos', SVG('<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'), 'Bancos', 'Inter e XP pelo Meu Pluggy', 'abrirBancos'],
         ['conta', SVG('<path d="M7 18a4 4 0 01-.5-8 5.5 5.5 0 0110.7-1A4.5 4.5 0 0117 18z"/>'), 'Conta e sincronização', 'Login e dados iguais em qualquer computador', null],
         ['telegram', USO('i-bot'), 'Telegram', 'Lançar gastos pelo celular', 'abrirTelegram'],
         ['extrato', USO('i-file'), 'Gerar extrato', 'Imagem por pessoa e mês', 'abrirExtrato'],
@@ -68,7 +68,7 @@
                 '<div><b>' + (ok ? 'Sistema funcionando normalmente' : 'Sem resposta do programa') + '</b><div class="mu" style="font-size:12px">' + (ok ? 'Nenhum erro detectado' : 'Abra o diagnóstico para ver detalhes') + '</div><div class="mu" style="font-size:12px"><a href="#" onclick="event.stopPropagation();verificarAtualizacao();return false" style="color:inherit">Verificar atualizações</a></div><div id="avisoAtualizacao" class="hidden"></div></div></section>' +
             '<section class="g cfg-bkp"><div class="ph"><span>Backups</span><span class="chip peq-chip">Automático</span></div><div style="flex:1"></div>' +
                 '<div class="mu" style="font-size:12px;line-height:1.7">Último: ' + (b ? ConfigsPuro.idade(b.idade_segundos) : '…') + '<br>Pasta externa: ' + (b ? (b.externo ? (b.externo_ok === false ? 'com erro na última cópia' : 'configurada') : 'não configurada') : '…') + '</div></section>' +
-            '<section class="g cfg-banco"><div class="ph"><span>Conecte seu banco</span><span class="chip peq-chip">Em breve</span></div><p class="mu" style="margin:0;font-size:12px">Inter e XP pelo Meu Pluggy, com atualização automática.</p></section></div>';
+            '<section class="g cfg-banco" role="button" tabindex="0" onclick="Configs.abrir(\'bancos\')"><div class="ph"><span>Conecte seu banco</span><span class="chip peq-chip">Configurar</span></div><p class="mu" style="margin:0;font-size:12px">Inter e XP pelo Meu Pluggy, com atualização automática.</p></section></div>';
     }
     function carregar() {
         fetch('/api/backup/estado').then(r => r.json()).then(d => { estado.backup = d; estado.servidor = true; desenhar(); }).catch(() => { estado.servidor = false; desenhar(); });
