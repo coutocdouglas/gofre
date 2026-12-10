@@ -25,3 +25,7 @@ node_modules/
 build/
 dist/
 instalador/
+
+# Teste do Meu Pluggy: credenciais e saídas nunca vão para o repositório
+pluggy_teste*.json
+pluggy_teste_saida/

@@ -35,7 +35,7 @@ Complexidade baixa a média (Claude Sonnet 5.5). Não altera o Gofre nem o banco
 
 - [ ] Criar conta em meu.pluggy.ai e conectar Inter e XP (Douglas)
 - [ ] Criar a aplicação em dashboard.pluggy.ai e vincular as contas pelo conector MeuPluggy (Douglas)
-- [ ] Script de teste, somente leitura, que mostra o que chega de cada banco
+- [x] Script de teste, somente leitura, que mostra o que chega de cada banco (`scripts/pluggy_teste.py`; os nomes dos campos de faturas ainda não foram conferidos na documentação, o script mostra o que vier)
 - [ ] Comparar com o app de cada banco (Douglas)
 
 | Item | Inter | XP |
