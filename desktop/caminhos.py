@@ -76,6 +76,7 @@ PADRAO = {
     "fechar_para_bandeja": True,
     "pasta_backup_externa": None,
     "backup_externo_perguntado": False,
+    "resumo_ao_abrir": True,
     "largura": 1320,
     "altura": 860,
     "x": None,

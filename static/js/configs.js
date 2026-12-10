@@ -31,7 +31,7 @@
     const FUNDOS = [['nevoa', 'Névoa'], ['ondas', 'Ondas'], ['montanha', 'Montanha'], ['petalas', 'Pétalas']];
     const lsGet = k => { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } };
     const lsSet = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) { } };
-    const estado = { backup: null, servidor: null };
+    const estado = { backup: null, servidor: null, desktop: null };
     let area = null;
 
     function lista() {
@@ -54,8 +54,18 @@
             '<div class="mono">Privacidade</div>' +
             '<label class="cfg-chk"><input type="checkbox" ' + (lsGet('gofre_ocultar_inicio') ? 'checked' : '') + ' onchange="Configs.opcao(\'gofre_ocultar_inicio\',this.checked)"> Começar com os valores ocultos</label>' +
             '<label class="cfg-chk"><input type="checkbox" ' + (lsGet('gofre_ocultar_30s') ? 'checked' : '') + ' onchange="Configs.opcao(\'gofre_ocultar_30s\',this.checked)"> Ocultar de novo após 30 segundos</label>' +
+            janelasWindows() +
             '<div class="mono">Efeito de vidro e tamanho</div><div class="cfg-trio">' + seg([['on', 'Vidro ligado'], ['off', 'Vidro desligado']], a.vidro, 'vidro') + '</div>' +
             '<div class="cfg-trio">' + seg([['compacta', 'Compacto'], ['normal', 'Normal'], ['confortavel', 'Amplo']], a.densidade, 'densidade') + '</div>';
+    }
+    // Só aparece no programa de Windows (rodando pelo navegador não há janela de resumo nem início com o Windows)
+    function janelasWindows() {
+        const d = estado.desktop;
+        if (!d || !d.disponivel) return '';
+        return '<div class="mono">Janelas do Windows</div>' +
+            '<label class="cfg-chk"><input type="checkbox" ' + (d.resumo_ao_abrir ? 'checked' : '') + ' onchange="Configs.desktop(\'resumo_ao_abrir\',this.checked)"> Mostrar o resumo do mês ao abrir</label>' +
+            '<label class="cfg-chk"' + (d.inicio_disponivel ? '' : ' title="Disponível só no programa instalado (.exe)"') + '><input type="checkbox" ' + (d.inicio_com_windows ? 'checked' : '') + (d.inicio_disponivel ? '' : ' disabled') +
+            ' onchange="Configs.desktop(\'inicio_com_windows\',this.checked)"> Abrir o Gofre junto com o Windows</label>';
     }
     function desenhar() {
         if (!area) return;
@@ -71,6 +81,7 @@
             '<section class="g cfg-banco"><div class="ph"><span>Conecte seu banco</span><span class="chip peq-chip">Em breve</span></div><p class="mu" style="margin:0;font-size:12px">Inter e XP pelo Meu Pluggy, com atualização automática.</p></section></div>';
     }
     function carregar() {
+        fetch('/desktop/estado').then(r => r.json()).then(d => { estado.desktop = d; desenhar(); }).catch(() => { });
         fetch('/api/backup/estado').then(r => r.json()).then(d => { estado.backup = d; estado.servidor = true; desenhar(); }).catch(() => { estado.servidor = false; desenhar(); });
     }
     const Configs = {
@@ -83,6 +94,15 @@
         },
         voltar() { document.getElementById('rightSidebar').classList.remove('active'); },
         opcao(chave, v) { lsSet(chave, v); },
+        desktop(chave, valor) {
+            fetch('/desktop/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [chave]: valor }) })
+                .then(r => r.json().then(d => ({ ok: r.ok, d })))
+                .then(({ ok, d }) => {
+                    if (ok) estado.desktop = d;
+                    else if (global.mostrarAviso) global.mostrarAviso(d.erro || 'Não foi possível alterar.', 'erro');
+                    desenhar();
+                }).catch(() => desenhar());
+        },
     };
     global.Configs = Configs;
 

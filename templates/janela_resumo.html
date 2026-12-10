@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-modo="{{ aparencia.modo }}" data-theme="{{ 'light' if aparencia.modo == 'claro' else 'dark' }}" data-status="{{ aparencia.status }}"{% if tem_fonte_pessoal %} data-fonte-pessoal="1"{% endif %} style="--s-ok:{{ aparencia.s_ok }};--s-atencao:{{ aparencia.s_atencao }};--s-ruim:{{ aparencia.s_ruim }};--s-destaque:{{ aparencia.s_destaque }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gofre · Resumo do mês</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/visual.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/janela.css') }}">
+    {% if tem_fonte_pessoal %}<link rel="stylesheet" href="/fontes-pessoais.css">{% endif %}
+    <script>/* tema automático: decide claro ou escuro antes de desenhar, para não piscar */
+    (function () { var r = document.documentElement; if (r.dataset.modo === 'auto' && window.matchMedia)
+        r.dataset.theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; })();</script>
+</head>
+<body class="janela">
+<main id="janela" aria-live="polite"></main>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/janela.js') }}"></script>
+</body>
+</html>

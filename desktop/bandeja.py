@@ -11,7 +11,7 @@ def carregar_imagem(pasta_assets):
 
 def criar_bandeja(pasta_assets, acoes):
     """Cria o ícone. 'acoes' é um dicionário de funções:
-       mostrar, backup, pasta_dados, sair, texto_backup_externo, escolher_backup_externo,
+       mostrar, mostrar_resumo, backup, pasta_dados, sair, texto_backup_externo, escolher_backup_externo,
        desativar_backup_externo, backup_externo_ativo,
        alternar_inicio, inicio_ativo, alternar_bandeja, bandeja_ativa
     Retorna o ícone (já rodando em segundo plano) ou None se não for possível.
@@ -22,6 +22,7 @@ def criar_bandeja(pasta_assets, acoes):
 
         menu = Menu(
             Item("Abrir o Gofre", lambda icone, item: acoes["mostrar"](), default=True),
+            Item("Mostrar resumo do mês", lambda icone, item: acoes["mostrar_resumo"]()),
             Menu.SEPARATOR,
             Item("Fazer backup agora", lambda icone, item: acoes["backup"]()),
             Item("Abrir pasta de dados", lambda icone, item: acoes["pasta_dados"]()),

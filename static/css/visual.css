@@ -511,6 +511,7 @@ header.topo .busca-resultados { left: 0; right: auto; }
 .cfg-sis { grid-column: 1 / 8; } .cfg-bkp { grid-column: 8 / 15; } .cfg-banco { grid-column: 15 / 25; }
 .cfg-lista, .cfg-apar { overflow: hidden; min-height: 0; }
 .cfg-apar { gap: 10px; }
+.cfg-apar { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }   /* telas baixas: rola em vez de cortar */
 .cfg-item { display: flex; align-items: center; gap: 14px; padding: 5px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .cfg-item:last-child { border-bottom: 0; }
 .cfg-item.off { cursor: default; }

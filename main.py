@@ -6,7 +6,7 @@ Como usar:
   --minimizado            abre direto na bandeja do sistema
 """
 import os
-from threading import Thread
+from threading import Lock, Thread
 import sys
 import traceback
 
@@ -17,6 +17,7 @@ if sys.stderr is None:
     sys.stderr = open(os.devnull, "w")
 
 from desktop import NOME_PROGRAMA, caminhos
+from desktop import janelas
 from desktop import windows as win
 from desktop.instancia import InstanciaUnica
 
@@ -84,7 +85,8 @@ def main():
     if not aguardar_servidor(porta):
         raise RuntimeError("O servidor interno não respondeu.")
 
-    estado = {"janela": None, "bandeja": None, "saindo": False}
+    estado = {"janela": None, "bandeja": None, "saindo": False, "resumo": None}
+    trava_resumo = Lock()
 
     # ---------- ações (usadas pela janela e pela bandeja) ----------
     def mostrar():
@@ -146,6 +148,87 @@ def main():
     def texto_backup_externo():
         return backup_externo.texto_do_menu(config)
 
+    # ---------- janela do canto da tela: resumo do mês ----------
+    def mostrar_resumo():
+        """Abre (ou atualiza, se já estiver aberta) a janela de resumo no canto superior direito, sem tirar o foco."""
+        with trava_resumo:
+            atual = estado["resumo"]
+            if atual is not None:
+                try:
+                    atual.evaluate_js("window.JanelaResumo && JanelaResumo.atualizar()")
+                except Exception:
+                    log.exception("Não foi possível atualizar a janela de resumo")
+                return
+            try:
+                modo = financeiro.ler_aparencia().get("modo", "auto")
+                escuro = win.cores_da_janela(modo, win.sistema_esta_claro())["escuro"]
+                x = y = None
+                area = janelas.area_util_logica(webview.screens)
+                if area:
+                    x, y = janelas.posicao_canto_superior_direito(area, janelas.LARGURA_RESUMO, janelas.MARGEM)
+                j = webview.create_window(
+                    janelas.TITULO_RESUMO, f"http://127.0.0.1:{porta}/janela/resumo",
+                    width=janelas.LARGURA_RESUMO, height=janelas.ALTURA_INICIAL, x=x, y=y,
+                    min_size=(janelas.LARGURA_RESUMO, janelas.ALTURA_MINIMA),
+                    frameless=True, easy_drag=False, resizable=False, shadow=True,
+                    on_top=True, focus=False,
+                    background_color=janelas.COR_FUNDO["escuro" if escuro else "claro"])
+                j.events.closed += lambda: estado.update(resumo=None)
+                estado["resumo"] = j
+            except Exception:
+                log.exception("Não foi possível abrir a janela de resumo")
+                return
+        Thread(target=encostar_resumo, daemon=True).start()
+
+    def encostar_resumo():
+        """Encosta no canto da tela (a janela pode demorar um instante para existir)."""
+        import time
+        for _ in range(20):
+            if estado["resumo"] is None or janelas.ancorar_no_canto(janelas.TITULO_RESUMO):
+                return
+            time.sleep(0.25)
+
+    def fechar_resumo():
+        with trava_resumo:
+            j, estado["resumo"] = estado["resumo"], None
+        if j is not None:
+            try:
+                j.destroy()
+            except Exception:
+                log.exception("Não foi possível fechar a janela de resumo")
+
+    def ajustar_resumo(altura):
+        j = estado["resumo"]
+        if j is None or altura <= 0:
+            return
+        try:
+            area = janelas.area_util_logica(webview.screens) or (0, 0, 0, 1080)
+            j.resize(janelas.LARGURA_RESUMO, janelas.altura_permitida(altura, area, janelas.MARGEM))
+        except Exception:
+            log.exception("Não foi possível ajustar a janela de resumo")
+            return
+        Thread(target=encostar_resumo, daemon=True).start()
+
+    def abrir_gofre():
+        mostrar()
+        fechar_resumo()
+
+    def mostrar_resumo_na_abertura():
+        """Uma vez por abertura do programa. Se há jogo, vídeo em tela cheia ou apresentação, espera (até 10 min)."""
+        import time
+        for _ in range(20):
+            if janelas.usuario_pode_ser_interrompido():
+                mostrar_resumo()
+                return
+            time.sleep(30)
+
+    def resumo_ao_abrir():
+        return bool(config.get("resumo_ao_abrir"))
+
+    def definir_resumo_ao_abrir(ativo):
+        config["resumo_ao_abrir"] = bool(ativo)
+        caminhos.salvar_config(pasta_config, config)
+
     def pintar_moldura(aparencia):
         """Cor da barra de título e da borda da janela, de acordo com o tema (claro/escuro/automático)."""
         try:
@@ -157,6 +240,8 @@ def main():
     def ao_iniciar():
         """Roda depois que a janela abre: dá o visual do Gofre à moldura, avisa se a pasta externa sumiu, ou pergunta na 1ª vez."""
         pintar_moldura(financeiro.ler_aparencia())
+        if resumo_ao_abrir():
+            Thread(target=mostrar_resumo_na_abertura, daemon=True).start()
         financeiro.CALLBACKS_APARENCIA.append(lambda a: Thread(target=pintar_moldura, args=(a,), daemon=True).start())
         try:
             if config.get("pasta_backup_externa"):
@@ -182,15 +267,25 @@ def main():
     def inicio_ativo():
         return win.inicio_com_windows_ativo()
 
-    def alternar_inicio():
-        if not caminhos.empacotado():
-            avisar("Disponível apenas no programa instalado (.exe).")
-            return
+    def inicio_disponivel():
+        return win.e_windows() and caminhos.empacotado()
+
+    def definir_inicio(ativar):
+        """Liga/desliga a abertura com o Windows. Devolve (ok, motivo_se_falhou)."""
+        if not inicio_disponivel():
+            return False, "Disponível apenas no programa instalado (.exe) no Windows."
         try:
-            win.definir_inicio_com_windows(not win.inicio_com_windows_ativo(), sys.executable)
+            win.definir_inicio_com_windows(ativar, sys.executable)
         except Exception:
             log.exception("Falha ao alterar início com o Windows")
+            return False, "Não foi possível alterar o início com o Windows."
         atualizar_menu()
+        return True, None
+
+    def alternar_inicio():
+        ok, motivo = definir_inicio(not win.inicio_com_windows_ativo())
+        if not ok:
+            avisar(motivo)
 
     def bandeja_ativa():
         return bool(config["fechar_para_bandeja"])
@@ -209,6 +304,7 @@ def main():
 
     def sair():
         estado["saindo"] = True
+        fechar_resumo()
         try:
             if estado["bandeja"] is not None:
                 estado["bandeja"].stop()
@@ -223,7 +319,7 @@ def main():
     # ---------- bandeja do sistema ----------
     from desktop.bandeja import criar_bandeja
     estado["bandeja"] = criar_bandeja(pasta_assets, {
-        "mostrar": mostrar, "backup": fazer_backup_agora, "pasta_dados": abrir_pasta_dados,
+        "mostrar": mostrar, "mostrar_resumo": mostrar_resumo, "backup": fazer_backup_agora, "pasta_dados": abrir_pasta_dados,
         "sair": sair, "alternar_inicio": alternar_inicio, "inicio_ativo": inicio_ativo,
         "alternar_bandeja": alternar_bandeja, "bandeja_ativa": bandeja_ativa,
         "texto_backup_externo": texto_backup_externo, "escolher_backup_externo": escolher_backup_externo,
@@ -243,6 +339,12 @@ def main():
         hidden=bool(minimizado and estado["bandeja"] is not None),
     )
     estado["janela"] = janela
+    financeiro.DESKTOP.update({
+        "mostrar_resumo": mostrar_resumo, "fechar_resumo": fechar_resumo, "ajustar_resumo": ajustar_resumo,
+        "abrir_gofre": abrir_gofre, "inicio_disponivel": inicio_disponivel, "inicio_ativo": inicio_ativo,
+        "definir_inicio": definir_inicio, "resumo_ao_abrir": resumo_ao_abrir,
+        "definir_resumo_ao_abrir": definir_resumo_ao_abrir,
+    })
 
     def guardar_posicao():
         try:
@@ -260,6 +362,7 @@ def main():
             janela.hide()
             return False  # cancela o fechamento: o programa continua na bandeja
         estado["saindo"] = True
+        fechar_resumo()  # senão a janelinha seguraria o programa aberto
         return True
 
     janela.events.closing += ao_fechar

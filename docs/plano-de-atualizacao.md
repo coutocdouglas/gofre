@@ -63,6 +63,7 @@ Complexidade alta (Claude Opus 5.5). Começa só depois de aprovado o resultado 
 
 ### 3C: janelas do Windows (pendências e resumo do mês)
 Complexidade média (Claude Sonnet 5.5). Prévia aprovada. O resumo funciona com os dados atuais e pode vir antes da 3B; as pendências dependem da 3B.
+**Status (2026-12-10): janela de resumo pronta no código (`desktop/janelas.py`, `static/js/janela.js`, `/janela/resumo`); falta testar no Windows e publicar versão. A janela de pendências segue para depois da 3B.**
 
 Duas janelas empilhadas no canto superior direito da tela principal, sem tirar o foco do que você está fazendo:
 
@@ -72,23 +73,24 @@ Duas janelas empilhadas no canto superior direito da tela principal, sem tirar o
 - [ ] Contador de pendências também dentro do programa
 
 **Janela de baixo: resumo do mês até hoje**
-- [ ] Dinheiro disponível para gastar no mês e média por dia até o fim do mês
-- [ ] Entradas, já pago e a pagar
-- [ ] Orçamento: as categorias mais perto do limite, com barra e porcentagem
-- [ ] Contas a pagar este mês, com data e destaque para as que vencem no dia seguinte
+- [x] Dinheiro disponível para gastar no mês e média por dia até o fim do mês
+- [x] Entradas, já pago e a pagar
+- [x] Orçamento: as categorias mais perto do limite, com barra e porcentagem
+- [x] Contas a pagar este mês, com data e destaque para as que vencem no dia seguinte
 
 **Privacidade**
-- [ ] Botão de olho nas duas janelas, controlando o mesmo estado: valores em reais ocultos por padrão, mostrados e ocultados a cada clique
-- [ ] Ficam visíveis mesmo ocultos: nomes, datas, porcentagens e barras (podemos ocultar também os nomes, se preferir)
-- [ ] A confirmar: voltar a ocultar sozinho após cerca de 30 segundos e sempre começar oculto
-- [ ] A confirmar: aplicar a mesma proteção à tela principal do Gofre
+- [ ] Botão de olho nas duas janelas, controlando o mesmo estado: valores em reais ocultos por padrão, mostrados e ocultados a cada clique (feito na janela de resumo; a de pendências vem com a 3B)
+- [x] Ficam visíveis mesmo ocultos: nomes, datas, porcentagens e barras (podemos ocultar também os nomes, se preferir)
+- [x] Decidido (2026-12-10): não volta a ocultar sozinho; os valores só mudam no clique do olho, e a janela sempre abre oculta
+- [x] Decidido (2026-12-10): a proteção vale só para as janelas do Windows; a tela principal segue como está
 
 **Outros itens**
-- [ ] Abrir o Gofre junto com o Windows
-- [ ] Mostrar o resumo uma vez ao abrir e repetir só o lembrete de pendências
+- [x] Abrir o Gofre junto com o Windows (opcional: Configs › Aparência › Janelas do Windows, ou pelo ícone da bandeja; só no programa instalado)
+- [x] Mostrar o resumo uma vez ao abrir o programa (opcional em Configs; espera se houver jogo, vídeo em tela cheia ou apresentação; também no ícone da bandeja: "Mostrar resumo do mês")
+- [ ] Repetir só o lembrete de pendências (depende da 3B)
 - [ ] Testar no Windows: escala da tela, mais de um monitor, jogos ou apresentações em tela cheia e o programa instalado (`.exe`)
 
-**Regra do "disponível": a decidir**
+**Regra do "disponível": decidida em 2026-12-10, regra B**
 - Atual (B): entradas do mês, menos o que já foi pago, menos o que falta pagar (contas e faturas)
 - Alternativa (A): B, descontando também o que ainda resta do orçamento de cada categoria
 - O cálculo usa só os lançamentos do Gofre, não o saldo real do banco, e deve ser testado com os seus números
@@ -155,7 +157,7 @@ Especificação resumida: `docs/redesign.md`.
 - [x] Ícones próprios em dois tons na barra de resumo (casa, prédio, raio, wifi, haltere, cartão, sacola e pessoa, escolhidos pelo nome da conta; v2.8.3)
 - [x] Moldura do desenho (menu esquerdo com "Gofre" em serifa, topo com mês, busca, pontos de atenção, olho e "Novo lançamento", painel direito de 4 colunas) em todas as telas
 - [x] Menu lateral esquerdo com filete de destaque no item ativo, com ícones em dois tons; em telas estreitas fica só com os ícones
-- [ ] Janelas do Windows (3C) no mesmo estilo
+- [x] Janelas do Windows (3C) no mesmo estilo (resumo do mês; a de pendências virá com a 3B)
 
 **Cores de status personalizáveis (Configs › Aparência › Cores de status)**
 - [x] Padrão "Sóbria": verde-petróleo (pago), bronze (atenção), bordô (estourou e destaque da marca), com versões mais claras no tema escuro

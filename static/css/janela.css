@@ -1,0 +1,41 @@
+/* Janela do Windows "Resumo do mês" (docs/design/telas/Janelas.dc.html e DJanelas.dc.html).
+   Usa as variáveis do visual.css (cores, status, fontes). A janela do Windows é opaca (sem transparência),
+   então o fundo é o tom sólido do tema; o Windows 11 arredonda os cantos e a borda vem da moldura. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body.janela { margin: 0; padding: 0; overflow: hidden; }
+body.janela { background: var(--surface-solid); color: var(--text-main); font: 400 13px/1.4 var(--fonte); user-select: none; cursor: default; }
+#janela { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mono { font: 500 10.5px/1 var(--fonte-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.mu { color: var(--text-muted); }
+.serif { font-family: var(--fonte-num); font-weight: 500; letter-spacing: -.022em; font-variant-numeric: lining-nums tabular-nums; }
+.bad { color: var(--danger); }
+.warn { color: var(--warning); }
+.ok { color: var(--success); }
+
+.acoes { display: flex; gap: 6px; }
+.ib { width: 32px; height: 32px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  background: var(--campo); border: 1px solid var(--glass-bd); color: var(--text-main); cursor: pointer; font: inherit; }
+.ib:hover { background: var(--surface-2); }
+.ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.grande { font-size: 36px; line-height: 1.05; margin-top: 6px; }
+.sub { font-size: 12px; }
+.tres { font-size: 12px; align-items: flex-start; }
+.tres strong { color: var(--text-main); font-weight: 600; font-size: 13px; white-space: nowrap; }
+
+.sep { border-top: 1px solid var(--line); }
+.bloco { padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+.bar { height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--text-main); }
+
+.conta { font-size: 13px; }
+.conta-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conta .valor { font-weight: 600; white-space: nowrap; }
+.conta .quando { font-weight: 500; color: var(--text-muted); }
+.conta.amanha .quando, .conta.amanha .valor { color: var(--warning); }
+.conta.amanha .conta-n { font-weight: 600; }
+.conta.atraso .quando { color: var(--danger); }
+.mais { font-size: 12px; }

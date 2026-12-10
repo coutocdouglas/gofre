@@ -1171,6 +1171,65 @@ def api_aparencia():
     return jsonify(ler_aparencia())
 
 
+# ---------- Programa de Windows: janela de resumo e início com o Windows ----------
+# O main.py preenche DESKTOP com as funções do programa (abrir/fechar janelas, registro do Windows).
+# Rodando só pelo navegador (py app.py), DESKTOP fica vazio e estas rotas avisam que não há programa.
+DESKTOP = {}
+ACOES_JANELA = ("mostrar_resumo", "fechar_resumo", "abrir_gofre", "ajustar_resumo")
+
+
+@app.route("/janela/resumo")
+def janela_resumo():
+    """Página da janela do canto da tela (resumo do mês). Lê os dados pelas rotas de sempre e não grava nada."""
+    return render_template("janela_resumo.html", aparencia=ler_aparencia(),
+                           tem_fonte_pessoal=bool(_fontes_pessoais()))
+
+
+@app.route("/desktop/estado", methods=["GET"])
+def desktop_estado():
+    if not DESKTOP:
+        return jsonify({"disponivel": False})
+    return jsonify({
+        "disponivel": True,
+        "inicio_disponivel": bool(DESKTOP["inicio_disponivel"]()),
+        "inicio_com_windows": bool(DESKTOP["inicio_ativo"]()),
+        "resumo_ao_abrir": bool(DESKTOP["resumo_ao_abrir"]()),
+    })
+
+
+@app.route("/desktop/config", methods=["POST"])
+def desktop_config():
+    """Liga/desliga 'abrir com o Windows' e 'mostrar o resumo ao abrir'."""
+    if not DESKTOP:
+        return jsonify({"erro": "Disponível só no programa instalado."}), 503
+    corpo = request.get_json(silent=True) or {}
+    if "resumo_ao_abrir" in corpo:
+        DESKTOP["definir_resumo_ao_abrir"](bool(corpo["resumo_ao_abrir"]))
+    if "inicio_com_windows" in corpo:
+        ok, motivo = DESKTOP["definir_inicio"](bool(corpo["inicio_com_windows"]))
+        if not ok:
+            return jsonify({"erro": motivo or "Não foi possível alterar."}), 400
+    return desktop_estado()
+
+
+@app.route("/desktop/janela/<acao>", methods=["POST"])
+def desktop_janela(acao):
+    if acao not in ACOES_JANELA:
+        return jsonify({"erro": "Ação desconhecida."}), 404
+    if not DESKTOP:
+        return jsonify({"erro": "Disponível só no programa instalado."}), 503
+    corpo = request.get_json(silent=True) or {}
+    try:
+        if acao == "ajustar_resumo":
+            DESKTOP[acao](int(corpo.get("altura") or 0))
+        else:
+            DESKTOP[acao]()
+    except Exception:
+        log.exception("Falha na ação da janela: %s", acao)
+        return jsonify({"erro": "Não foi possível executar."}), 500
+    return jsonify({"ok": True})
+
+
 # Fontes pessoais (ex.: Random Grotesque): ficam só no computador, em %APPDATA%\Financeiro\fontes,
 # nunca no repositório. O CSS é montado a partir dos arquivos que estiverem lá.
 FONTES_EXT = {".woff2": "woff2", ".woff": "woff", ".ttf": "truetype", ".otf": "opentype"}
