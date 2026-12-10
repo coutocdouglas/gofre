@@ -134,6 +134,7 @@ A decidir:
 - São sugestões baseadas nos hábitos, não recomendação financeira profissional
 
 ## Etapa 5: redesign visual
+**Status (2026-12-10): visual concluído e publicado (v2.8.5).** Faltam apenas: janelas do Windows no mesmo estilo (vêm com a 3C), grade de 12 colunas nas demais telas, números ainda em negrito escritos direto no JavaScript, limpar do `style.css` as paletas antigas e dois testes seus no Windows (vidro em máquina fraca e escala 100/125/150%).
 Complexidade média-alta. Opus 5.5 para a base (cores, vidro, fontes, tema claro/escuro e escala), Sonnet 5.5 para migrar as telas uma a uma. Não muda cálculos nem banco de dados. Pode ser feita a qualquer momento; sugestão: antes da 3C, para as janelas do Windows já nascerem no visual novo.
 
 Desenho aprovado em 2026-12-09 (telas nos temas claro e escuro, paleta, tipografia e aparência): https://claude.ai/artifact/JqqmMZWnGVzpsMxYgL7x6A
@@ -151,7 +152,7 @@ Especificação resumida: `docs/redesign.md`.
 - [x] Base da tipografia: números em serifa de peso médio (cartões e mês), rótulos em caixa alta pequena em mono
 - [ ] Números escritos direto no JavaScript das telas (ex.: Dashboard) ainda em negrito sem serifa: ajustar na migração de cada tela
 - [x] Barra de dias do mês no painel "Disponível para gastar", com o dia de hoje em destaque (Dashboard)
-- [ ] Ícones próprios em dois tons na barra de resumo (feitos: casa, cartão, sacola, pessoa; falta prédio, raio, wifi, haltere e carteira por tipo de conta)
+- [x] Ícones próprios em dois tons na barra de resumo (casa, prédio, raio, wifi, haltere, cartão, sacola e pessoa, escolhidos pelo nome da conta; v2.8.3)
 - [x] Moldura do desenho (menu esquerdo com "Gofre" em serifa, topo com mês, busca, pontos de atenção, olho e "Novo lançamento", painel direito de 4 colunas) em todas as telas
 - [x] Menu lateral esquerdo com filete de destaque no item ativo, com ícones em dois tons; em telas estreitas fica só com os ícones
 - [ ] Janelas do Windows (3C) no mesmo estilo
