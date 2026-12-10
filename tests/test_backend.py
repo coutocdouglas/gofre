@@ -374,3 +374,11 @@ def test_importa_fontes_pessoais_das_pastas_do_usuario(appmod, tmp_path):
     assert copiados == ["RG-StandardBook.ttf"]
     assert os.path.exists(os.path.join(appmod.pasta_fontes(), "RG-StandardBook.ttf"))
     assert appmod.importar_fontes_pessoais([str(tmp_path / "Downloads")]) == []
+
+
+def test_cores_da_moldura_seguem_o_tema():
+    from desktop import windows as win
+    assert win.cores_da_janela("claro", sistema_claro=False)["barra"] == "#E6E5E2"
+    assert win.cores_da_janela("escuro", sistema_claro=True)["escuro"] is True
+    assert win.cores_da_janela("auto", sistema_claro=True)["escuro"] is False
+    assert win.cores_da_janela("auto", sistema_claro=False)["escuro"] is True

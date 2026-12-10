@@ -104,8 +104,35 @@ def _colorref(hex_):
     return r | (g << 8) | (b << 16)
 
 
-def estilizar_janela(titulo, barra="#1B1412", texto="#EFE6D8", borda="#3A2F2A"):
-    """Deixa a moldura do Windows 11 no visual do Gofre: barra de título escura (cor do fundo), texto creme,
+# Cores da moldura da janela (mesmas do fundo do Gofre): claro = névoa, escuro = grafite quente
+MOLDURA = {
+    "claro": {"escuro": False, "barra": "#E6E5E2", "texto": "#1A1816", "borda": "#D2CFCA"},
+    "escuro": {"escuro": True, "barra": "#1F1E1D", "texto": "#ECE8E2", "borda": "#363432"},
+}
+
+
+def cores_da_janela(modo, sistema_claro=True):
+    """Cores da barra de título e da borda para o modo escolhido em Configs › Aparência
+    ('claro', 'escuro' ou 'auto', que segue o tema do Windows). Devolve um dicionário de MOLDURA."""
+    if modo == "claro" or (modo not in ("escuro",) and sistema_claro):
+        return MOLDURA["claro"]
+    return MOLDURA["escuro"]
+
+
+def sistema_esta_claro():
+    """True se o Windows está no tema claro (assume claro se não conseguir ler)."""
+    if not e_windows():
+        return True
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
+            return winreg.QueryValueEx(k, "AppsUseLightTheme")[0] != 0
+    except Exception:
+        return True
+
+
+def estilizar_janela(titulo, barra="#E6E5E2", texto="#1A1816", borda="#D2CFCA", escuro=False):
+    """Deixa a moldura do Windows 11 no visual do Gofre: barra de título na cor do fundo do tema, texto,
     borda discreta e cantos arredondados. No Windows 10 o que não for suportado é ignorado. Nunca derruba o programa."""
     if not e_windows():
         return False
@@ -129,7 +156,7 @@ def estilizar_janela(titulo, barra="#1B1412", texto="#EFE6D8", borda="#3A2F2A"):
             v = ctypes.c_int(valor)
             dwm.DwmSetWindowAttribute(wintypes.HWND(hwnd), ctypes.c_uint(atributo), ctypes.byref(v), ctypes.sizeof(v))
 
-        definir(20, 1)                            # modo escuro da barra de título
+        definir(20, 1 if escuro else 0)           # modo escuro da barra de título
         definir(33, 2)                            # cantos arredondados (Windows 11)
         definir(35, _colorref(barra))             # cor da barra de título (Windows 11)
         definir(36, _colorref(texto))             # cor do texto da barra

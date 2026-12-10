@@ -990,7 +990,7 @@ def iniciar_bot_telegram():
 # ============================================================
 # Aparência (tema, cor de destaque, tamanho). Fica em arquivo próprio ao lado da pasta 'memoria',
 # não no banco: assim não entra no histórico de desfazer e não mexe nos seus dados.
-APP_VERSAO = "2.8.1"
+APP_VERSAO = "2.8.2"
 PALETAS_CLARAS = ("claro", "areia", "mar", "menta")      # só para ler o arquivo das versões antigas
 APARENCIA_PADRAO = {"modo": "auto", "fundo": "nevoa", "status": "sobria", "densidade": "normal", "vidro": "on"}
 APARENCIA_VALORES = {"modo": ("claro", "escuro", "auto"),
@@ -1145,6 +1145,9 @@ def api_abrir_pagina_projeto():
     return jsonify({"status": "sucesso"})
 
 
+CALLBACKS_APARENCIA = []   # o programa de Windows registra aqui o que deve rodar quando a aparência muda (ex.: cor da moldura)
+
+
 @app.route("/api/aparencia", methods=["GET", "POST"])
 def api_aparencia():
     if request.method == "POST":
@@ -1159,6 +1162,11 @@ def api_aparencia():
         os.makedirs(pasta_config(), exist_ok=True)
         with open(os.path.join(pasta_config(), "aparencia.json"), "w", encoding="utf-8") as f:
             json.dump(dict(atual, visual=VISUAL_VERSAO), f, ensure_ascii=False)
+        for cb in list(CALLBACKS_APARENCIA):
+            try:
+                cb(atual)
+            except Exception:
+                log.exception("Falha ao avisar a mudança de aparência")
         return jsonify(atual)
     return jsonify(ler_aparencia())
 

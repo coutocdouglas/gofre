@@ -6,6 +6,7 @@ Como usar:
   --minimizado            abre direto na bandeja do sistema
 """
 import os
+from threading import Thread
 import sys
 import traceback
 
@@ -145,12 +146,18 @@ def main():
     def texto_backup_externo():
         return backup_externo.texto_do_menu(config)
 
-    def ao_iniciar():
-        """Roda depois que a janela abre: dá o visual do Gofre à moldura, avisa se a pasta externa sumiu, ou pergunta na 1ª vez."""
+    def pintar_moldura(aparencia):
+        """Cor da barra de título e da borda da janela, de acordo com o tema (claro/escuro/automático)."""
         try:
-            win.estilizar_janela(NOME_PROGRAMA)
+            c = win.cores_da_janela(aparencia.get("modo", "auto"), win.sistema_esta_claro())
+            win.estilizar_janela(NOME_PROGRAMA, c["barra"], c["texto"], c["borda"], c["escuro"])
         except Exception:
             pass
+
+    def ao_iniciar():
+        """Roda depois que a janela abre: dá o visual do Gofre à moldura, avisa se a pasta externa sumiu, ou pergunta na 1ª vez."""
+        pintar_moldura(financeiro.ler_aparencia())
+        financeiro.CALLBACKS_APARENCIA.append(lambda a: Thread(target=pintar_moldura, args=(a,), daemon=True).start())
         try:
             if config.get("pasta_backup_externa"):
                 aviso = backup_externo.verificar_na_abertura(config, financeiro)
@@ -232,7 +239,7 @@ def main():
         width=int(config["largura"]), height=int(config["altura"]),
         x=config["x"], y=config["y"],
         min_size=(1000, 650),
-        background_color="#2a2a2c",
+        background_color=win.cores_da_janela(financeiro.ler_aparencia().get("modo", "auto"), win.sistema_esta_claro())["barra"],
         hidden=bool(minimizado and estado["bandeja"] is not None),
     )
     estado["janela"] = janela
