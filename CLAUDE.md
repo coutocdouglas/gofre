@@ -10,6 +10,11 @@ Repositório público: `coutocdouglas/gofre`. Versão atual: ver `APP_VERSAO` em
 - O plano de evolução está em `docs/plano-de-atualizacao.md`. Marque os itens feitos (`[x]`) ao concluir.
 - O desenho do novo visual está em `docs/redesign.md`; as telas exatas (HTML, prints, fundos) em `docs/design/LEIAME.md`.
 
+## Divisão de trabalho (visual x funcional)
+- **Visual** (CSS, `templates/index.html`, trechos de `static/js/` que só desenham tela): feito no chat do projeto no claude.ai, em branch `visual/...`, comparando prints do app com `docs/design/prints/`. Não mexe em `APP_VERSAO`.
+- **Funcional** (`app.py`, banco, bancos/Pluggy, sincronização, Telegram, importação, testes e versão): feito no Claude Code.
+- Cada lado começa do `main` atualizado (`git pull`) e evita mexer ao mesmo tempo no mesmo arquivo (`script.js`, `index.html`). Quem terminar primeiro avisa o Douglas para o outro atualizar.
+
 ## Stack
 - Backend: Python 3.12 + Flask + SQLite (`app.py`, ~1600 linhas; blueprints em `importacao/`, `assistente_ia/`, `telegram_bot/`).
 - Frontend: HTML/JS/CSS puro, sem framework nem build (`templates/index.html`, `static/js/*.js`, `static/css/*.css`).

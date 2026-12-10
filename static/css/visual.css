@@ -577,3 +577,9 @@ header.topo .busca-resultados { left: 0; right: auto; }
 #modal-lancamento .dono-row button { background: var(--campo) !important; color: var(--text-main) !important; border: 1px solid var(--line) !important; height: 42px !important; border-radius: 12px !important; }
 #modal-lancamento #btn-salvar-lancamento { height: 46px; width: 100%; border-radius: 14px; border: 0; background: var(--btn-forte); color: var(--btn-forte-tx); font: 600 13px var(--fonte); cursor: pointer; margin-top: 8px !important; }
 :root[data-theme="light"] #modal-lancamento { background: rgba(236,233,228,.5); }
+
+/* Ajustes de fidelidade ao desenho (docs/design) */
+header.topo .busca-area { flex: 0 1 300px; min-width: 240px; }
+.dc .resumo .r-tit { white-space: nowrap; }
+.dc .resumo > .row:first-child { flex-wrap: wrap; row-gap: 6px; }
+.dc .resumo .r-chips .chip, .dc .resumo .r-chips button { white-space: nowrap; }
