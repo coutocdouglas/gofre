@@ -33,6 +33,10 @@
             <button class="btn-action" title="Gastos Fixos" id="btnToggleFixos" onclick="abrirPainel('fixos')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="du" cx="12" cy="12" r="3.2"/><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 013-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 01-3 3H4"/></svg>Gastos Fixos</button>
             <button class="btn-action" title="Configs" id="btnToggleConfigs" onclick="abrirPainel('configs')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="du" cx="16" cy="7" r="2.6"/><circle class="du" cx="8" cy="17" r="2.6"/><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg>Configs</button>
     </nav>
+    <div class="hist-btns">
+        <button id="btnDesfazer" class="hist-btn" onclick="desfazer()" disabled title="Nada para desfazer"><svg class="ic ic-t"><use href="#i-undo"/></svg>Desfazer</button>
+        <button id="btnRefazer" class="hist-btn" onclick="refazer()" disabled title="Nada para refazer">Refazer <svg class="ic"><use href="#i-redo"/></svg></button>
+    </div>
     <div class="menu-rodape"><span id="menuUsuario">Douglas</span><br>Gofre {{ versao }}</div>
     </aside>
     <div class="coluna">
@@ -317,10 +321,6 @@
     </div>
 </div>
 
-<div class="hist-btns">
-    <button id="btnDesfazer" class="hist-btn" onclick="desfazer()" disabled title="Nada para desfazer"><svg class="ic ic-t"><use href="#i-undo"/></svg>Desfazer</button>
-    <button id="btnRefazer" class="hist-btn" onclick="refazer()" disabled title="Nada para refazer">Refazer <svg class="ic"><use href="#i-redo"/></svg></button>
-</div>
 
 
 <div id="modal-lancamento" class="modal-overlay">
