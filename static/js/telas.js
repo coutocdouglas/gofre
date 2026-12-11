@@ -146,8 +146,9 @@
             '<div class="fat-bt"><button class="btn2 claro" onclick="abrirImportacao()">' + ICO(IC_ARQ, 15) + 'Importar PDF</button><button class="btn claro" onclick="togglePagoFatura(\'' + c.id + '\',\'' + ym + '\')">' + ICO('<path d="M5 12.5l4.5 4.5L19 7"/>', 15) + (paga ? 'Desmarcar paga' : 'Marcar como paga') + '</button></div></div></section>' +
             '<section class="g fat-compras"><div class="ph"><span>Compras da fatura</span><span class="mono">' + dentro.length + (dentro.length === 1 ? ' lançamento' : ' lançamentos') + (semCat ? ' · ' + semCat + ' para classificar' : '') + '</span></div>' + barra + foraHtml +
             (exibir.length ? '<div class="sc"><table class="t"><thead><tr><th style="width:9%">Data</th><th style="width:29%">Descrição</th><th style="width:20%">Categoria</th><th style="width:10%">Parcela</th><th style="width:20%">De quem</th><th style="width:12%;text-align:right">Valor</th></tr></thead><tbody>' + linhas + '</tbody></table></div>' : '<p class="mu">Nenhum gasto registrado.</p>') + '</section>' +
-            '<section class="g fat-prox"><div class="ph"><span>Próximas faturas</span></div>' + proxHtml + '<div style="flex:1"></div><p class="mu peq">Já com as parcelas que continuam nos próximos meses.</p></section>' +
-            '<section class="g fat-clas"><div class="ph"><span>Para classificar</span></div><div class="sc">' + clas + '</div><button class="pf-btn" onclick="Telas.confirmarCategorias()">Confirmar categorias</button></section></div>';
+            '<div class="fat-lat"><section class="g fat-prox"><div class="ph"><span>Próximas faturas</span></div>' + proxHtml + '<p class="mu peq">Já com as parcelas que continuam nos próximos meses.</p></section>' +
+            (global.Bancos && global.Bancos.lateralCartao ? global.Bancos.lateralCartao(c.id) : '') +
+            '<section class="g fat-clas"><div class="ph"><span>Para classificar</span></div><div class="sc">' + clas + '</div><button class="pf-btn" onclick="Telas.confirmarCategorias()">Confirmar categorias</button></section></div></div>';
     }
     function acoesLinha(tr) {
         const prox = tr.nextElementSibling, aberto = prox && !prox.hidden;

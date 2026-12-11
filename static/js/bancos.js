@@ -54,6 +54,7 @@
             const [v, f, ft] = await Promise.all([fetch('/api/pluggy/vinculos').then(r => r.json()), fetch('/api/pluggy/fila').then(r => r.json()),
                 fetch('/api/pluggy/faturas').then(r => r.json())]);
             contas = v.contas; cartoes = v.cartoes; filaDados = f; faturasDados = ft;
+            atualizarCache(false);
         } catch (e) { contas = null; filaDados = null; faturasDados = null; }
         desenhar();
     }
@@ -237,8 +238,46 @@
         document.getElementById('view-config-bancos').classList.add('hidden');
         Configs.voltar();
     }
-    function recarregar() { const v = document.getElementById('view-config-bancos'); if (v && !v.classList.contains('hidden')) carregarFila(); }
-    global.Bancos = { abrir, voltar, salvar, testar, adicionar, remover, limpar, atualizar, vincular, ignorar, alternar, recarregar, marcarPaga, renovada };
+    // Lateral da tela de Cartões: compras do banco deste cartão esperando classificação.
+    let cache = null, buscandoCache = false;
+    function atualizarCache(reDesenhar) {
+        if (buscandoCache) return;
+        buscandoCache = true;
+        Promise.all([fetch('/api/pluggy/status').then(r => r.json()), fetch('/api/pluggy/fila').then(r => r.json())])
+            .then(([st, f]) => { cache = { configurado: !!(st.segredo_definido && st.itens && st.itens.length), fila: f }; })
+            .catch(() => { cache = { configurado: false, fila: null, erro: true }; })
+            .finally(() => {
+                buscandoCache = false;
+                if (reDesenhar !== false && typeof painelAberto !== 'undefined' && painelAberto === 'faturas' && global.renderizarApp) global.renderizarApp();
+            });
+    }
+    function lateralCartao(cartaoId) {
+        if (!cache) { atualizarCache(); return '<section class="g fat-banco"><div class="ph"><span>Do banco</span></div><p class="mu peq">Carregando…</p></section>'; }
+        if (!cache.configurado) return '<section class="g fat-banco"><div class="ph"><span>Do banco</span></div><p class="mu peq">Conecte o Inter e a XP para as compras chegarem sozinhas aqui.</p>' +
+            '<button class="btn2 mini" onclick="abrirPainel(\'configs\'); Configs.abrir(\'bancos\')">Configurar bancos</button></section>';
+        const itens = (cache.fila && cache.fila.itens || []).filter(i => i.situacao === 'nova');
+        const deste = itens.filter(i => i.cartao_id === cartaoId).reverse();
+        const outros = itens.length - deste.length;
+        const lista = deste.slice(0, 5).map(i => '<div class="tile fb-item"><div class="row"><b>' + esc(i.descricao) + '</b><b class="n2">' + PURO.moeda(i.valor) + '</b></div>' +
+            '<div class="mu peq">' + PURO.data(i.data).slice(0, 5) + PURO.parcela(i) + ' · fatura ' + PURO.mes(i.mes_fatura) + (i.pendente ? ' · pendente no banco' : '') + '</div></div>').join('');
+        const mais = deste.length > 5 ? '<p class="mu peq">e mais ' + (deste.length - 5) + ' deste cartão</p>' : '';
+        const deOutros = outros ? '<p class="mu peq">' + outros + (outros === 1 ? ' compra' : ' compras') + ' de outros cartões</p>' : '';
+        return '<section class="g fat-banco"><div class="ph"><span>Do banco</span><span class="mono">' + (itens.length ? itens.length + ' para lançar' : 'em dia') + '</span></div>' +
+            '<div class="sc">' + (lista || '<p class="mu">Nenhuma compra nova deste cartão.</p>') + mais + deOutros + '</div>' +
+            '<p class="mu peq">Atualizado ' + PURO.dataHora(cache.fila && cache.fila.ultima_sincronizacao) + '</p>' +
+            '<div class="fb-bt">' + (itens.length ? '<button class="pf-btn" onclick="abrirImportacaoBanco()">Revisar e lançar (' + itens.length + ')</button>' : '') +
+            '<button class="btn2 mini" id="fb-atualizar" onclick="Bancos.atualizarLateral(this)">Atualizar</button></div></section>';
+    }
+    async function atualizarLateral(bt) {
+        if (bt) { bt.disabled = true; bt.textContent = 'Buscando…'; }
+        let r = null;
+        try { r = await enviar('/api/pluggy/sincronizar', { forcar: true }); } catch (e) { }
+        if (r && !r.ok && r.mensagem && global.mostrarAviso) global.mostrarAviso(r.mensagem, 'erro');
+        atualizarCache();
+    }
+    function recarregar() {
+        atualizarCache(); const v = document.getElementById('view-config-bancos'); if (v && !v.classList.contains('hidden')) carregarFila(); }
+    global.Bancos = { abrir, voltar, salvar, testar, adicionar, remover, limpar, atualizar, vincular, ignorar, alternar, recarregar, marcarPaga, renovada, lateralCartao, atualizarLateral };
     global.abrirBancos = abrir;
 
     // Ao abrir o programa: busca compras novas (no máximo uma vez por hora), marca como pagas as faturas
@@ -266,6 +305,7 @@
         let r;
         try { r = await (await fetch('/api/pluggy/sincronizar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json(); }
         catch (e) { return; }
+        atualizarCache();
         if (!r || r.erro === 'nao_configurado') return;
         const linhas = [];
         ((r.resumo || {}).itens || []).filter(i => i.expirada).forEach(i => linhas.push(i.erro));

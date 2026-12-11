@@ -113,3 +113,18 @@
 @container (max-width: 940px) { .imp-campos { grid-template-columns: 1fr 1fr; } .imp-resumo-pdf { grid-template-columns: 1fr 1fr; } }
 @container (max-width: 700px) { .imp-campos { grid-template-columns: 1fr; } }
 .imp-fixo-chk { color: var(--warning) !important; }
+
+/* Cada lançamento como um cartão bem separado: fundo próprio, borda forte, sombra e faixa de status à esquerda */
+.imp-janela .imp-lista { gap: 14px; padding: 4px 8px 14px 2px; }
+.imp-janela .imp-card { background: color-mix(in srgb, var(--text-main) 5%, var(--surface-solid)); border: 1px solid var(--line-strong);
+  border-left: 4px solid color-mix(in srgb, var(--text-main) 22%, transparent); border-radius: 14px; padding: 14px 18px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.10), 0 6px 18px rgba(0,0,0,.14); transition: border-color .15s, box-shadow .15s; }
+.imp-janela .imp-card:hover { box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 10px 26px rgba(0,0,0,.20); }
+.imp-janela .imp-edit > .imp-c-topo { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.imp-janela .imp-pend { border-left-color: var(--warning); }
+.imp-janela .imp-validada { border-left-color: var(--success); background: color-mix(in srgb, var(--success) 7%, var(--surface-solid)); }
+.imp-janela .imp-off { border-left-color: transparent; box-shadow: none; }
+.imp-janela .imp-c-resp { background: color-mix(in srgb, var(--text-main) 4%, transparent); border: 1px solid var(--border); }
+.imp-janela .imp-sec-titulo { display: flex; align-items: center; gap: 10px; padding: 14px 2px 2px; text-transform: uppercase; }
+.imp-janela .imp-sec-titulo::after { content: ""; flex: 1; height: 1px; background: var(--line-strong); }
+.imp-janela .imp-sec-titulo:first-child { padding-top: 2px; }

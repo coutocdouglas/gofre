@@ -216,7 +216,7 @@ header.topo .busca-resultados { left: 0; right: auto; }
 
 /* ── Dashboard (Main.dc.html) ───────────────────────────────── */
 .dash { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: 236px minmax(0, 1fr) 256px; gap: 20px; height: 100%; min-height: 690px; }
-.dc > .g { background: var(--glass-bg); border: 1px solid var(--glass-bd); border-radius: 20px; box-shadow: var(--glass-sh); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+.dc > .g, .dc > .fat-lat > .g { background: var(--glass-bg); border: 1px solid var(--glass-bd); border-radius: 20px; box-shadow: var(--glass-sh); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   padding: 20px; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
 .dash .hero { grid-column: 1 / 9; grid-row: 1; padding: 26px 30px; justify-content: space-between; }
 .dc .hero { background: linear-gradient(145deg, rgba(22,19,17,.92), rgba(22,19,17,.78)); color: #F7F4EF; }
@@ -384,8 +384,16 @@ header.topo .busca-resultados { left: 0; right: auto; }
 .fat .pt { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .fat-hero { grid-column: 1 / 9; grid-row: 2; padding: 24px 28px; justify-content: space-between; }
 .fat-compras { grid-column: 1 / 9; grid-row: 3; }
-.fat-prox { grid-column: 9 / 13; grid-row: 1 / 3; }
-.fat-clas { grid-column: 9 / 13; grid-row: 3; }
+/* lateral direita: três blocos empilhados, cada um com a altura de que precisa */
+.fat-lat { grid-column: 9 / 13; grid-row: 1 / 4; display: flex; flex-direction: column; gap: 20px; min-height: 0; }
+.fat-lat > .g { flex: none; }
+.dc > .fat-lat > .fat-banco { flex: 0 1 auto; gap: 10px; min-height: 170px; }
+.fat-banco .sc { gap: 8px; flex: 1 1 auto; min-height: 0; overflow: auto; }
+.fat-banco .fb-item b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fat-banco .fb-item .row { gap: 10px; }
+.fb-bt { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fb-bt .pf-btn { flex: 1; margin: 0; }
+.dc > .fat-lat > .fat-clas { flex: 1 1 0; min-height: 170px; }
 .fat-bt { display: flex; gap: 10px; }
 .fat .hero .btn2.claro { border: 1px solid rgba(255,255,255,.3); color: #F7F4EF; height: 40px; padding: 0 16px; border-radius: 12px; background: transparent; font: 500 13px var(--fonte); display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
 .fat .hero .btn.claro { background: #F7F4EF; color: #15120F; height: 40px; padding: 0 18px; border-radius: 12px; border: 0; font: 600 13px var(--fonte); display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
