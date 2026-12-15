@@ -1,6 +1,6 @@
 # Gofre: plano de atualização
 
-Versão atual no `app.py`: 2.8.8. Marque `[x]` ao concluir cada item.
+Versão atual no `app.py`: 2.9.0. Marque `[x]` ao concluir cada item.
 
 ## Objetivo
 Manter o programa instalável, de uso pessoal, com login e dados sincronizados entre computadores, 100% gratuito.
@@ -95,6 +95,14 @@ Complexidade alta (Claude Opus 5.5). Começa só depois de aprovado o resultado 
 - [ ] Mostrar saldo da conta e data da última atualização (já aparecem em Configurações › Bancos; falta levar ao Dashboard, parte 5)
 - [x] Avisar antes de a autorização vencer
 - [ ] Conta do Inter: importar Pix e pagamentos (parte 5)
+
+**Versão 2.9.0 (2026-12-15)**
+- [x] Ler somente os cartões; conta corrente e saldo fora (parte 5 cancelada)
+- [x] Classificação separada por cartão
+- [x] Fatura paga ou não paga só manual
+- [x] Conferir a fatura fechada pelo PDF
+- [x] Sugerir abertura e fechamento da fatura ao conferir ou importar PDF (com confirmação)
+- [ ] Douglas: testar com uma fatura real do Inter e uma da XP
 
 ### 3C: janelas do Windows (pendências e resumo do mês)
 Complexidade média (Claude Sonnet 5.5). Prévia aprovada. O resumo funciona com os dados atuais e pode vir antes da 3B; as pendências dependem da 3B.

@@ -8,6 +8,7 @@ import os
 
 from flask import Blueprint, jsonify, request
 
+from . import conferencia
 from . import regras as repo_regras
 from . import senhas, servico
 from .emissores.base import ErroLeitura
@@ -77,6 +78,26 @@ def criar_blueprint(conectar, pasta_config, pasta_programa, log):
             log.exception("Dados inválidos ao montar sugestões")
             return falha("invalido", mensagem="Não foi possível analisar os dados da fatura.")
         return jsonify({"ok": True, "sugestoes": sugestoes})
+
+    @bp.route("/conferir", methods=["POST"])
+    def conferir():
+        corpo = request.get_json(silent=True) or {}
+        fatura, cartao_id = corpo.get("fatura"), str(corpo.get("cartao_id") or "")
+        mes = str(corpo.get("mes_fatura") or "")
+        if not isinstance(fatura, dict) or "secoes" not in fatura or not cartao_id or len(mes) != 7:
+            return falha("invalido", mensagem="Dados da fatura ausentes.")
+        try:
+            with conectar() as con:
+                r = conferencia.conferir_fatura(con, fatura, cartao_id, mes, set(corpo.get("secoes") or []))
+        except (KeyError, TypeError, ValueError):
+            log.exception("Dados inválidos na conferência da fatura")
+            return falha("invalido", mensagem="Não foi possível conferir esta fatura.")
+        return jsonify({"ok": True, **r})
+
+    @bp.route("/conferencias", methods=["GET"])
+    def conferencias():
+        with conectar() as con:
+            return jsonify(conferencia.listar(con))
 
     @bp.route("/confirmar", methods=["POST"])
     def confirmar():

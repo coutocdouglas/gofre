@@ -75,7 +75,7 @@ def test_vinculo_automatico_pelo_nome_do_banco(con):
     sinc(con, [])
     contas = {c["conta_id"]: c for c in fila.vinculos(con)}
     assert contas[CONTA]["cartao_id"] == "car_1"
-    assert contas["conta-corrente"]["cartao_id"] is None          # conta corrente nunca vira cartão
+    assert "conta-corrente" not in contas                         # conta corrente não é guardada
     assert contas[CONTA]["disponivel"] == 2500 and contas[CONTA]["vencimento"] == "2026-04-10"
 
 
@@ -321,42 +321,12 @@ def fat(venc, total):
     return {"dueDate": venc + "T00:00:00.000Z", "totalAmount": total, "minimumPaymentAmount": round(total * 0.15, 2)}
 
 
-def test_fatura_paga_pelo_credito_no_cartao(con):
+def test_banco_nao_marca_fatura_como_paga(con):
     lancar(con, "x1", 300, "2026-02-20")                              # mes_fatura 2026-03 (ver lancar)
     sinc(con, [tx("pg", -300, "2026-03-09", "PAGAMENTO RECEBIDO", tipo="CREDIT")], faturas=[fat("2026-03-10", 300)])
     f = fila.faturas_do_banco(con, HOJE)[0]
-    assert (f["mes"], f["cartao_id"], f["pago_em"]) == ("2026-03", "car_1", "2026-03-09")
-    assert f["confere"] and f["total_gofre"] == 300
-
-
-def test_fatura_paga_pela_conta_corrente(con):
-    sinc(con, [], faturas=[fat("2026-03-10", 1234.56)],
-         tx_conta=[tx("pix", -50, "2026-03-08", "PIX ENVIADO"), tx("pf", -1234.56, "2026-03-10", "PAGAMENTO FATURA CARTAO")])
-    f = fila.faturas_do_banco(con, HOJE)[0]
-    assert f["pago_em"] == "2026-03-10"
-    assert not f["confere"] and f["diferenca"] == 1234.56              # nada lançado no Gofre nesse mês
-
-
-def test_pagamento_de_outro_valor_nao_marca_como_paga(con):
-    sinc(con, [tx("pg", -100, "2026-03-09", "PAGAMENTO PARCIAL", tipo="CREDIT")], faturas=[fat("2026-03-10", 300)])
-    assert fila.faturas_do_banco(con, HOJE)[0]["pago_em"] is None
-
-
-def test_pagamento_fora_do_prazo_nao_conta(con):
-    sinc(con, [tx("pg", -300, "2026-01-02", "PAGAMENTO", tipo="CREDIT")], faturas=[fat("2026-03-10", 300)])
-    assert fila.faturas_do_banco(con, HOJE)[0]["pago_em"] is None
-
-
-def test_um_pagamento_quita_uma_fatura_so(con):
-    sinc(con, [tx("pg", -300, "2026-03-09", "PAGAMENTO", tipo="CREDIT")],
-         faturas=[fat("2026-02-10", 300), fat("2026-03-10", 300)])
-    pagas = [f["pago_em"] for f in fila.faturas_do_banco(con, HOJE)]
-    assert pagas.count("2026-03-09") == 1
-
-
-def test_pagamento_nao_entra_como_compra(con):
-    sinc(con, [tx("pg", -300, "2026-03-09", "PAGAMENTO", tipo="CREDIT")], faturas=[fat("2026-03-10", 300)])
-    assert fila.listar(con, HOJE) == []
+    assert "pago_em" not in f and f["confere"] and f["total_gofre"] == 300
+    assert fila.listar(con, HOJE) == []                               # pagamento não entra como compra
 
 
 def test_fatura_de_cartao_sem_vinculo_nao_aparece(con):
@@ -405,5 +375,5 @@ def test_rota_faturas(appmod, con):
     cfg_mod.salvar(appmod.pasta_config(), {"client_id": "a", "client_secret": "b", "itens": ITENS})
     sinc(con, [], faturas=[fat(date.today().isoformat(), 0)])
     r = _http(appmod, ClienteFalso([])).get("/api/pluggy/faturas").get_json()
-    assert r["faturas"][0]["pago_em"] == date.today().isoformat()     # fatura zerada já conta como paga
+    assert "pago_em" not in r["faturas"][0]
     assert r["autorizacoes"][0]["rotulo"] == "Banco Ficticio"

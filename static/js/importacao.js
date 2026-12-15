@@ -301,7 +301,7 @@
     }
 
     // Compras do banco (Meu Pluggy): mesma revisão do PDF, direto no passo 3.
-    async function abrirBanco() {
+    async function abrirBanco(cartaoId) {
         abrir();
         E.origem = 'banco'; E.passo = 3; E.carregandoBanco = true;
         desenhar();
@@ -315,8 +315,20 @@
             const x = r.extras[l.seq] || r.extras[String(l.seq)] || {};
             l.fila_id = x.fila_id; l.mes_fatura = x.mes_fatura;
         });
+        const ids = cartoesDaRevisao();
+        E.cartao = ids.indexOf(cartaoId) >= 0 ? cartaoId : ids[0];
         desenhar();
     }
+
+    // Nas compras do banco, um cartão por vez: o que aparece, soma e é lançado é só o da aba escolhida.
+    function cartoesDaRevisao() {
+        return Object.keys(E.mapeamento).map(function (k) { return E.mapeamento[k]; })
+            .filter(function (v, i, a) { return a.indexOf(v) === i; });
+    }
+    function linhasDoCartao() {
+        return E.origem === 'banco' ? E.linhas.filter(function (l) { return E.mapeamento[l.secao] === E.cartao; }) : E.linhas;
+    }
+    function nomeCartao(id) { const c = cartoes().find(function (x) { return x.id === id; }); return c ? c.nome : 'Cartão'; }
 
     function fechar(perguntar) {
         if (perguntar && E && E.passo === 3 && !global.confirm('Sair sem importar? O que você revisou será perdido.')) return;
@@ -447,6 +459,10 @@
         if (E.carregandoBanco) { corpo().innerHTML = '<p class="imp-mudo" style="padding:24px">Buscando as compras novas do banco…</p>'; return; }
         const banco = E.origem === 'banco';
         corpo().innerHTML =
+            (banco ? '<div class="imp-filtros imp-cartoes">' + cartoesDaRevisao().map(function (id) {
+                const n = E.linhas.filter(function (l) { return E.mapeamento[l.secao] === id; }).length;
+                return '<button class="imp-chip' + (E.cartao === id ? ' ativo' : '') + '" data-acao="cartao-aba" data-v="' + esc(id) + '">' + esc(nomeCartao(id)) + ' (' + n + ')</button>';
+            }).join('') + '</div>' : '') +
             '<div class="imp-barra">' +
             '<div class="imp-filtros">' + [['todas', 'Todas'], ['importar', 'A importar'], ['naoval', 'Não validadas'], ['validadas', 'Validadas'],
                 ['ignoradas', 'Ignoradas'], ['pendentes', 'Com pendência']]
@@ -477,7 +493,7 @@
 
     function desenharLinhas() {
         let html = '', secaoAtual = -1;
-        E.linhas.forEach(function (l) {
+        linhasDoCartao().forEach(function (l) {
             if (!visivel(l)) return;
             if (l.secao !== secaoAtual) {
                 secaoAtual = l.secao;
@@ -581,15 +597,15 @@
     }
 
     function atualizarResumo() {
-        const r = resumo(E.linhas);
+        const r = resumo(linhasDoCartao());
         const conf = E.fatura.conferencia || {};
         const el = document.getElementById('imp-resumo');
         if (!el) return;
         el.innerHTML = '<b>' + r.importar + '</b> a importar · <b>' + moeda(r.total) + '</b> · <span class="imp-ok">' + r.validadas + ' validadas</span>' +
             (r.naoValidadas ? ' · ' + r.naoValidadas + ' por validar' : '') + ' · ' + r.ignoradas + ' ignoradas' +
             (r.pendentes ? ' · <span class="imp-alerta">' + r.pendentes + ' com pendência</span>' : '') +
-            '<div class="imp-mudo imp-peq">' + (E.origem === 'banco' ? 'Compras novas do banco: ' + moeda(E.fatura.total_fatura) + '. Parceladas lançam as parcelas seguintes com a mesma classificação'
-                : 'Total do PDF: ' + moeda(E.fatura.total_fatura) + (conf.ok ? ' (conferido <svg class="ic"><use href="#i-check"/></svg>)' : '')) +
+            '<div class="imp-mudo imp-peq">' + (E.origem === 'banco' ? 'Selecionadas neste cartão: ' + moeda(r.total) + '. Parceladas lançam as parcelas seguintes com a mesma classificação'
+                : 'Total do PDF: ' + moeda(r.total) + (conf.ok ? ' (conferido <svg class="ic"><use href="#i-check"/></svg>)' : '')) +
             (r.importar && r.naoValidadas ? ' · valide todas as linhas marcadas para poder importar' : '') + '</div>';
         const b = document.getElementById('imp-confirmar');
         if (b) b.disabled = !r.importar || r.pendentes > 0 || r.naoValidadas > 0;
@@ -717,9 +733,10 @@
         else if (acao === 'analisar') analisar();
         else if (acao === 'filtro') { E.filtro = alvo.dataset.v; corpoPasso3(); }
         else if (acao === 'regras') painelRegras();
+        else if (acao === 'cartao-aba') { E.cartao = alvo.dataset.v; corpoPasso3(); }
         else if (acao === 'confirmar') confirmar();
         else if (acao === 'validar-todas') {
-            E.linhas.forEach(function (x) { if (x.incluir && !pendente(x)) x.validada = true; });
+            linhasDoCartao().forEach(function (x) { if (x.incluir && !pendente(x)) x.validada = true; });
             desenharLinhas(); atualizarResumo();
         }
         else if (acao === 'validar' && l && !pendente(l)) { l.validada = true; mudou(l); }
@@ -809,7 +826,7 @@
     }
 
     async function confirmar() {
-        const r = resumo(E.linhas);
+        const r = resumo(linhasDoCartao());
         if (!r.importar || r.pendentes || r.naoValidadas) return;
         const banco = E.origem === 'banco';
         const texto = (banco ? 'Lançar ' + r.importar + ' compras do banco (' + moeda(r.total) + '), cada uma na fatura do seu mês?'
@@ -818,9 +835,9 @@
         if (!global.confirm(texto)) return;
         const botao = document.getElementById('imp-confirmar');
         botao.disabled = true; botao.textContent = 'Importando…';
-        const filaIds = E.linhas.filter(function (l) { return l.incluir; }).map(function (l) { return l.fila_id; });
+        const filaIds = linhasDoCartao().filter(function (l) { return l.incluir; }).map(function (l) { return l.fila_id; });
         const res = await api('/api/importacao/confirmar', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(montarPayload(E))
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(montarPayload(Object.assign({}, E, { linhas: linhasDoCartao() })))
         });
         if (!res.ok) {
             botao.disabled = false; botao.textContent = 'Importar';
@@ -831,8 +848,10 @@
             await api('/api/pluggy/fila/ligar', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ pares: res.compras.map(function (c, i) { return { fila_id: filaIds[i], compra_id: c }; }) }) });
         }
+        const cartoesPdf = cartoesDaRevisao(), mesPdf = E.mes, fechPdf = E.fatura.fechamento;
         fechar(false);
         if (global.recarregarDoServidor) await global.recarregarDoServidor();
+        if (!banco && cartoesPdf.length === 1 && global.Conferencia) global.Conferencia.periodo(cartoesPdf[0], mesPdf, fechPdf);
         if (banco && global.Bancos && global.Bancos.recarregar) global.Bancos.recarregar();
         aviso(res.linhas + ' lançamentos criados. Ctrl+Z desfaz tudo.', 'ok');
     }

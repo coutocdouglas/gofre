@@ -36,17 +36,6 @@ test('aviso ao abrir só quando há compra nova', () => {
 test('mês da fatura por extenso', () => {
     assert.strictEqual(P.mes('2026-12'), 'dez/2026');
 });
-test('marca como paga só fatura recente paga no banco e ainda não marcada', () => {
-    const fs = [
-        { cartao_id: 'a', mes: '2026-12', vencimento: '2026-12-10', pago_em: '2026-12-09' },
-        { cartao_id: 'b', mes: '2026-12', vencimento: '2026-12-12', pago_em: null },
-        { cartao_id: 'a', mes: '2026-11', vencimento: '2026-11-10', pago_em: '2026-11-10' },
-        { cartao_id: 'a', mes: '2026-08', vencimento: '2026-08-10', pago_em: '2026-08-10' },
-    ];
-    const pagos = [{ cartao_id: 'a', mes: '2026-11', pago: true }];
-    const r = P.faturasParaMarcar(fs, pagos, '2026-12-15');
-    assert.deepStrictEqual(Array.from(r, f => f.mes), ['2026-12']);
-});
 test('texto da autorização', () => {
     assert.match(P.textoAutorizacao({ rotulo: 'Banco X', faltam_dias: 12 }), /vence em 12 dias/);
     assert.match(P.textoAutorizacao({ rotulo: 'Banco X', faltam_dias: -1 }), /venceu/);

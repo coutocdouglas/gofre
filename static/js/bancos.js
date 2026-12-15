@@ -22,12 +22,6 @@
             const n = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
             return m ? n[parseInt(m.slice(5, 7), 10) - 1] + '/' + m.slice(0, 4) : '';
         },
-        // Faturas pagas no banco que ainda não estão marcadas como pagas no Gofre (só as recentes).
-        faturasParaMarcar(faturas, pagos, hojeIso) {
-            const limite = new Date(new Date(hojeIso + 'T00:00:00').getTime() - 60 * 864e5).toISOString().slice(0, 10);
-            return (faturas || []).filter(f => f.pago_em && f.vencimento >= limite &&
-                !(pagos || []).some(p => p.cartao_id === f.cartao_id && p.mes === f.mes && p.pago));
-        },
         textoAutorizacao(a) {
             if (a.faltam_dias < 0) return 'A autorização do ' + a.rotulo + ' no Meu Pluggy venceu.';
             if (a.faltam_dias === 0) return 'A autorização do ' + a.rotulo + ' no Meu Pluggy vence hoje.';
@@ -69,7 +63,6 @@
             : '<div class="tg-nota"><b style="color:var(--text-main)">' + esc(c.nome) + '</b> · Saldo ' + PURO.moeda(c.saldo) + '</div>').join('') +
             '<div class="tg-nota">Escolha em qual cartão do Gofre entram as compras de cada cartão do banco.</div></div>';
     }
-    function pagaNoGofre(f) { return typeof isPagoFatura === 'function' && isPagoFatura(f.cartao_id, f.mes); }
     function faturasHtml() {
         const fs = (faturasDados && faturasDados.faturas || []).slice().reverse();
         if (!fs.length) return '';
@@ -78,10 +71,7 @@
             esc(f.cartao_nome) + ' · ' + PURO.mes(f.mes) + '</b> · vence ' + PURO.data(f.vencimento) +
             '<br>Banco ' + PURO.moeda(f.total) + ' · Gofre ' + PURO.moeda(f.total_gofre) + ' · ' +
             (f.confere ? 'confere' : '<b style="color:var(--danger)">diferença ' + PURO.moeda(f.diferenca) + '</b>') +
-            '<br>' + (f.pago_em ? 'Paga no banco em ' + PURO.data(f.pago_em) : 'Pagamento ainda não visto no banco') +
-            (pagaNoGofre(f) ? ' · marcada como paga no Gofre' : '') + '</div>' +
-            (f.pago_em && !pagaNoGofre(f) ? '<button class="btn-blue tg-sec" style="flex:none;padding:6px 10px" onclick="Bancos.marcarPaga(\'' +
-                esc(f.cartao_id) + '\', \'' + esc(f.mes) + '\')">Marcar paga</button>' : '') + '</div>').join('') +
+            '</div></div>').join('') +
             '<div class="tg-nota">Só aparecem faturas já fechadas. A diferença costuma ser compra ainda não lançada no Gofre ou lançada em outro mês.</div></div>';
     }
     function autorizacoesHtml() {
@@ -112,7 +102,8 @@
             '. O Meu Pluggy traz dados novos uma vez por dia.</div>' +
             '<div class="tg-linha"><button class="btn-blue" onclick="Bancos.atualizar()"' + (buscando ? ' disabled' : '') + '>' + (buscando ? 'Buscando…' : 'Atualizar agora') + '</button>' +
             (ocultas ? '<button class="btn-blue tg-sec" onclick="Bancos.alternar()">' + (verTodas ? 'Ver novas' : 'Ver já lançadas e ignoradas (' + ocultas + ')') + '</button>' : '') + '</div>' +
-            (visiveis.length ? visiveis.map(linha).join('') : '') +
+            Array.from(new Set(visiveis.map(i => i.cartao_nome))).sort().map(n => '<div class="mono" style="margin:12px 0 4px">' + esc(n) + '</div>' +
+                visiveis.filter(i => i.cartao_nome === n).map(linha).join('')).join('') +
             (c.nova && !verTodas ? '<div class="tg-linha"><button class="btn-blue" onclick="abrirImportacaoBanco()">Revisar e lançar (' + c.nova + ')</button></div>' : '') + '</div>';
     }
     function contaHtml(c) {
@@ -219,10 +210,6 @@
         await carregarFila();
     }
     function alternar() { verTodas = !verTodas; desenhar(); }
-    function marcarPaga(cartao_id, mes) {
-        if (typeof togglePagoFatura === 'function' && !isPagoFatura(cartao_id, mes)) togglePagoFatura(cartao_id, mes);
-        setTimeout(desenhar, 300);
-    }
     async function renovada(item_id) {
         if (!confirm('Você já renovou a autorização deste banco no painel da Pluggy? A contagem de 1 ano recomeça hoje.')) return;
         await enviar('/api/pluggy/autorizacao/renovada', { item_id });
@@ -261,11 +248,11 @@
         const lista = deste.slice(0, 5).map(i => '<div class="tile fb-item"><div class="row"><b>' + esc(i.descricao) + '</b><b class="n2">' + PURO.moeda(i.valor) + '</b></div>' +
             '<div class="mu peq">' + PURO.data(i.data).slice(0, 5) + PURO.parcela(i) + ' · fatura ' + PURO.mes(i.mes_fatura) + (i.pendente ? ' · pendente no banco' : '') + '</div></div>').join('');
         const mais = deste.length > 5 ? '<p class="mu peq">e mais ' + (deste.length - 5) + ' deste cartão</p>' : '';
-        const deOutros = outros ? '<p class="mu peq">' + outros + (outros === 1 ? ' compra' : ' compras') + ' de outros cartões</p>' : '';
-        return '<section class="g fat-banco"><div class="ph"><span>Do banco</span><span class="mono">' + (itens.length ? itens.length + ' para lançar' : 'em dia') + '</span></div>' +
+        const deOutros = outros ? '<p class="mu peq">' + outros + (outros === 1 ? ' compra' : ' compras') + ' de outro cartão (troque de aba)</p>' : '';
+        return '<section class="g fat-banco"><div class="ph"><span>Do banco</span><span class="mono">' + (deste.length ? deste.length + ' para lançar' : 'em dia') + '</span></div>' +
             '<div class="sc">' + (lista || '<p class="mu">Nenhuma compra nova deste cartão.</p>') + mais + deOutros + '</div>' +
             '<p class="mu peq">Atualizado ' + PURO.dataHora(cache.fila && cache.fila.ultima_sincronizacao) + '</p>' +
-            '<div class="fb-bt">' + (itens.length ? '<button class="pf-btn" onclick="abrirImportacaoBanco()">Revisar e lançar (' + itens.length + ')</button>' : '') +
+            '<div class="fb-bt">' + (deste.length ? '<button class="pf-btn" onclick="abrirImportacaoBanco(\'' + esc(cartaoId) + '\')">Revisar e lançar (' + deste.length + ')</button>' : '') +
             '<button class="btn2 mini" id="fb-atualizar" onclick="Bancos.atualizarLateral(this)">Atualizar</button></div></section>';
     }
     async function atualizarLateral(bt) {
@@ -277,17 +264,11 @@
     }
     function recarregar() {
         atualizarCache(); const v = document.getElementById('view-config-bancos'); if (v && !v.classList.contains('hidden')) carregarFila(); }
-    global.Bancos = { abrir, voltar, salvar, testar, adicionar, remover, limpar, atualizar, vincular, ignorar, alternar, recarregar, marcarPaga, renovada, lateralCartao, atualizarLateral };
+    global.Bancos = { abrir, voltar, salvar, testar, adicionar, remover, limpar, atualizar, vincular, ignorar, alternar, recarregar, renovada, lateralCartao, atualizarLateral };
     global.abrirBancos = abrir;
 
-    // Ao abrir o programa: busca compras novas (no máximo uma vez por hora), marca como pagas as faturas
-    // pagas no banco (pelo mesmo caminho do clique, então Ctrl+Z desfaz) e avisa da autorização perto de vencer.
-    function esperarDados(limite) {
-        return new Promise(ok => {
-            const t0 = Date.now();
-            (function ver() { if (global._dadosProntos || Date.now() - t0 > limite) ok(!!global._dadosProntos); else setTimeout(ver, 300); })();
-        });
-    }
+    // Ao abrir o programa: busca compras novas (no máximo uma vez por hora) e avisa da autorização perto de vencer.
+    // Fatura paga ou não paga é sempre marcada por você.
     function mostrarAviso(linhas, comRevisao) {
         if (!linhas.length) return;
         const t = document.createElement('div');
@@ -311,19 +292,7 @@
         ((r.resumo || {}).itens || []).filter(i => i.expirada).forEach(i => linhas.push(i.erro));
         let ft = null;
         try { ft = await (await fetch('/api/pluggy/faturas')).json(); } catch (e) { }
-        if (ft && await esperarDados(20000) && typeof db_pagamentos_fatura !== 'undefined') {
-            const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-            const marcar = PURO.faturasParaMarcar(ft.faturas, db_pagamentos_fatura, hoje);
-            if (marcar.length) {
-                marcar.forEach(f => {
-                    const p = db_pagamentos_fatura.find(x => x.cartao_id === f.cartao_id && x.mes === f.mes);
-                    if (p) p.pago = true; else db_pagamentos_fatura.push({ cartao_id: f.cartao_id, mes: f.mes, pago: true });
-                    linhas.push('Fatura ' + f.cartao_nome + ' de ' + PURO.mes(f.mes) + ' marcada como paga (paga no banco em ' + PURO.data(f.pago_em).slice(0, 5) + ').');
-                });
-                await sincronizarPagamentosFatura();
-            }
-            (ft.autorizacoes || []).filter(a => a.avisar).forEach(a => linhas.push(PURO.textoAutorizacao(a) + ' Renove em Configurações › Bancos.'));
-        }
+        ((ft && ft.autorizacoes) || []).filter(a => a.avisar).forEach(a => linhas.push(PURO.textoAutorizacao(a) + ' Renove em Configurações › Bancos.'));
         const novas = PURO.avisoAbertura(r);
         if (novas) linhas.unshift(novas);
         mostrarAviso(linhas, !!novas);

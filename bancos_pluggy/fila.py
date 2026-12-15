@@ -2,7 +2,7 @@
 
 Regras:
 - Cada conta da Pluggy pode ser vinculada a um cartão do Gofre (tabela bancos_vinculos).
-- Só entram compras de cartões vinculados. Pagamentos e estornos ficam de fora (tratados à parte).
+- Só entram compras de cartões vinculados. Pagamentos e estornos ficam de fora.
 - Uma compra parcelada aparece uma vez só na fila (a Pluggy manda uma linha por parcela, inclusive futuras).
 - A situação ("nova", "ja_existe", "importada", "ignorada") é calculada na hora, comparando com as faturas
   do Gofre. Assim, se a pessoa desfizer uma importação (Ctrl+Z), a compra volta a aparecer como nova.
@@ -65,14 +65,6 @@ def criar_tabelas(con):
             PRIMARY KEY (conta_id, vencimento)
         )""")
     con.execute("""
-        CREATE TABLE IF NOT EXISTS bancos_pagamentos (
-            id        TEXT PRIMARY KEY,
-            conta_id  TEXT NOT NULL,
-            data      TEXT NOT NULL,
-            valor     REAL NOT NULL,
-            descricao TEXT NOT NULL DEFAULT ''
-        )""")
-    con.execute("""
         CREATE TABLE IF NOT EXISTS bancos_estado (
             chave TEXT PRIMARY KEY,
             valor TEXT NOT NULL
@@ -125,28 +117,6 @@ def e_compra(t):
     if tipo:
         return tipo == "DEBIT"
     return float(t.get("amount") or 0) > 0
-
-
-PALAVRAS_PAGAMENTO = ("pagamento", "pagto", "pgto", "fatura", "boleto")
-
-
-def e_pagamento_de_fatura(t, tipo_conta):
-    """Pagamento visto no cartão (entra como crédito) ou na conta (sai como débito). Quem confirma é o valor."""
-    desc = normalizar(t.get("description") or t.get("descriptionRaw"))
-    if not any(p in desc.split() or p in desc for p in PALAVRAS_PAGAMENTO):
-        return False
-    if tipo_conta == "CREDIT":
-        return not e_compra(t)
-    tipo = (t.get("type") or "").upper()
-    return tipo == "DEBIT" if tipo else float(t.get("amount") or 0) < 0
-
-
-def guardar_pagamentos(con, transacoes, conta_id, tipo_conta):
-    for t in transacoes:
-        if e_pagamento_de_fatura(t, tipo_conta) and t.get("id"):
-            con.execute("INSERT OR REPLACE INTO bancos_pagamentos (id, conta_id, data, valor, descricao) VALUES (?,?,?,?,?)",
-                        (str(t["id"]), conta_id, _dia(t.get("date")), round(abs(float(t.get("amount") or 0)), 2),
-                         (t.get("description") or "")[:120]))
 
 
 def guardar_faturas(con, faturas, conta_id):
@@ -254,6 +224,8 @@ def sincronizar(con, cliente, itens, hoje=None, agora=None):
         return (hoje - timedelta(days=DIAS_PRIMEIRA_BUSCA)).isoformat()
     resumo = {"itens": [], "compras_lidas": 0}
     falhou = False
+    # versões anteriores guardavam a conta corrente e o saldo dela: não são mais usados
+    con.execute("DELETE FROM bancos_vinculos WHERE tipo <> 'CREDIT'")
     for it in itens:
         info = {"rotulo": it["rotulo"], "erro": None, "contas": 0, "expirada": False}
         try:
@@ -270,10 +242,11 @@ def sincronizar(con, cliente, itens, hoje=None, agora=None):
             if not ler_estado(con, chave_aut):
                 gravar_estado(con, chave_aut, _dia(item.get("createdAt")) or hoje.isoformat())
             for c in contas_item:
+                if c.get("type") != "CREDIT":
+                    continue                               # só cartões: a conta corrente não é lida
                 cd = c.get("creditData") or {}
                 existente = con.execute("SELECT cartao_id FROM bancos_vinculos WHERE conta_id = ?", (c["id"],)).fetchone()
-                cartao_id = existente[0] if existente else (
-                    _sugerir_cartao(cartoes, it["rotulo"], c.get("name") or "") if c.get("type") == "CREDIT" else None)
+                cartao_id = existente[0] if existente else _sugerir_cartao(cartoes, it["rotulo"], c.get("name") or "")
                 con.execute(
                     "INSERT INTO bancos_vinculos (conta_id, item_id, nome, tipo, cartao_id, saldo, limite, disponivel, vencimento, atualizado_em) "
                     "VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(conta_id) DO UPDATE SET item_id=excluded.item_id, nome=excluded.nome, "
@@ -283,15 +256,11 @@ def sincronizar(con, cliente, itens, hoje=None, agora=None):
                      cd.get("creditLimit"), cd.get("availableCreditLimit"), _dia(cd.get("balanceDueDate")) or None, agora))
                 info["contas"] += 1
                 desde = desde_da_conta(c["id"])
-                if c.get("type") == "CREDIT" and cartao_id:
+                if cartao_id:
                     transacoes = cliente.transacoes(c["id"], desde)
                     linhas = agrupar(transacoes, c["id"], hoje)
                     resumo["compras_lidas"] += guardar(con, linhas, c["id"], desde, agora)
-                    guardar_pagamentos(con, transacoes, c["id"], "CREDIT")
                     guardar_faturas(con, cliente.faturas(c["id"]), c["id"])
-                    gravar_estado(con, "lido_ate:" + c["id"], hoje.isoformat())
-                elif c.get("type") == "BANK":
-                    guardar_pagamentos(con, cliente.transacoes(c["id"], desde), c["id"], "BANK")
                     gravar_estado(con, "lido_ate:" + c["id"], hoje.isoformat())
         except Exception as e:                    # noqa: BLE001 — a mensagem do cliente já é amigável
             info["erro"] = str(e) or "Falha ao ler este banco."
@@ -423,7 +392,7 @@ def montar_revisao(con, hoje=None):
     for i in novas:
         grupos.setdefault((i["mes_fatura"], i["cartao_id"]), []).append(i)
     seq = 0
-    for (mes, cartao_id), itens in sorted(grupos.items()):
+    for (mes, cartao_id), itens in sorted(grupos.items(), key=lambda g: (g[1][0]["cartao_nome"], g[0][0])):
         linhas = []
         for i in itens:
             seq += 1
@@ -445,19 +414,15 @@ def montar_revisao(con, hoje=None):
 
 
 # ---------- parte 4: faturas do banco x Gofre, fatura paga e autorização ----------
-DIAS_ANTES_VENC = 25       # pagamento aceito de até 25 dias antes do vencimento
-DIAS_DEPOIS_VENC = 5       # ... até 5 dias depois
 VALIDADE_AUTORIZACAO = 365
 AVISAR_ANTES = 30
 
 
 def faturas_do_banco(con, hoje=None, meses_atras=3):
-    """Faturas fechadas de cada cartão vinculado, com o total do Gofre ao lado e se já foram pagas no banco.
+    """Faturas fechadas de cada cartão vinculado, com o total do Gofre ao lado (pago ou não é só o que a pessoa marcar).
     No Gofre, a fatura do mês M vence no dia de vencimento do cartão em M: mês da fatura = mês do vencimento."""
     hoje = hoje or date.today()
     limite = somar_meses(hoje.isoformat()[:7], -meses_atras)
-    pagamentos = [dict(r) for r in con.execute("SELECT * FROM bancos_pagamentos ORDER BY data")]
-    usados = set()
     saida = []
     for r in con.execute(
             "SELECT f.conta_id, f.vencimento, f.total, f.minimo, v.cartao_id, c.nome AS cartao_nome "
@@ -473,19 +438,6 @@ def faturas_do_banco(con, hoje=None, meses_atras=3):
         f["total_gofre"] = round(float(gofre or 0), 2)
         f["diferenca"] = round(f["total"] - f["total_gofre"], 2)
         f["confere"] = abs(f["diferenca"]) <= TOLERANCIA
-        f["pago_em"] = None
-        venc = _data(f["vencimento"])
-        if f["total"] <= TOLERANCIA:
-            f["pago_em"] = f["vencimento"]           # fatura zerada: nada a pagar
-        else:
-            for p in pagamentos:
-                d = _data(p["data"])
-                if p["id"] in usados or not d or abs(p["valor"] - f["total"]) > TOLERANCIA:
-                    continue
-                if venc - timedelta(days=DIAS_ANTES_VENC) <= d <= venc + timedelta(days=DIAS_DEPOIS_VENC):
-                    usados.add(p["id"])
-                    f["pago_em"] = p["data"]
-                    break
         saida.append(f)
     return saida
 

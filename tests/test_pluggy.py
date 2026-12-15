@@ -192,8 +192,8 @@ def test_rota_testar_lista_as_contas(api):
     r = c.post("/api/pluggy/testar").get_json()
     assert r["ok"] is True
     contas = r["itens"][0]["contas"]
-    assert [x["tipo"] for x in contas] == ["BANK", "CREDIT"]
-    assert contas[1]["disponivel"] == 4100 and r["itens"][0]["conector"] == "MeuPluggy"
+    assert [x["tipo"] for x in contas] == ["CREDIT"]          # a conta corrente fica de fora
+    assert contas[0]["disponivel"] == 4100 and r["itens"][0]["conector"] == "MeuPluggy"
 
 
 def test_rota_testar_aponta_o_item_com_problema(api):

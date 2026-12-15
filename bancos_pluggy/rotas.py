@@ -21,6 +21,8 @@ def resumo_contas(cliente, itens):
             info["situacao"] = item.get("status")
             info["atualizado_em"] = item.get("lastUpdatedAt")
             for c in cliente.contas(it["id"]):
+                if c.get("type") != "CREDIT":
+                    continue
                 cd = c.get("creditData") or {}
                 info["contas"].append({
                     "id": c.get("id"), "nome": c.get("name"), "tipo": c.get("type"), "saldo": c.get("balance"),
@@ -156,7 +158,7 @@ def criar_blueprint(pasta_config, conectar=None, fabrica_cliente=Cliente):
 
     @bp.route("/faturas", methods=["GET"])
     def faturas():
-        """Faturas do banco x Gofre, faturas pagas no banco e vencimento da autorização de cada banco."""
+        """Faturas do banco x Gofre, e vencimento da autorização de cada banco."""
         cfg = cfg_mod.carregar(pasta_config())
         with conectar() as con:
             return jsonify({"faturas": fila.faturas_do_banco(con), "autorizacoes": fila.autorizacoes(con, cfg["itens"])})
