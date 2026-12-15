@@ -89,3 +89,14 @@ test('pontos de atenção: orçamento estourado, fatura perto do vencimento, sem
     assert.match(l[1].titulo, /Fatura Inter vence em 6 dias/);
     assert.match(l[2].titulo, /3 lançamentos para classificar/);
 });
+
+test('fixo no cartão aparece à parte, com o cartão, sem somar de novo', () => {
+    const d = dados(), antes = D.calcular(d, '2026-12', '2026-12-09', P);
+    d.faturas.push({ id: 'f2', desc: 'Academia', fixo: true, cartao_id: 'k1', mes_fatura: '2026-12', divisao: [{ pessoa_id: P, valor: 99 }] });
+    const c = D.calcular(d, '2026-12', '2026-12-09', P);
+    assert.equal(c.fixosCartao.length, 1);
+    assert.equal(c.fixosCartao[0].cartao, 'Inter');
+    assert.equal(c.aPagar, Math.round((antes.aPagar + 99) * 100) / 100);      // só uma vez, dentro da fatura
+    assert.equal(c.total, antes.total);
+    assert.equal(D.calcular(d, '2026-12', '2026-12-09', ANA).fixosCartao.length, 0);
+});

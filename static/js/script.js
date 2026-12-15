@@ -399,6 +399,7 @@ function abrirPainel(idPainel) {
     const areaPontuais = document.getElementById('area-exibicao-pontuais');
     
     if (painelAberto === idPainel) { fecharPainel(); return; }
+    if (idPainel !== 'dashboard' && window.Dashboard) Dashboard.meuFiltro();   // ao voltar ao dashboard, mostra o meu resumo
     painelAberto = idPainel; 
     
     document.querySelectorAll('.btn-action').forEach(b => b.classList.remove('active'));

@@ -38,6 +38,14 @@
             if (!fs.length || !v) return;
             cartoes.push({ id: c.id, nome: 'Fatura ' + c.nome, valor: v, pago: pagoFat(c.id), venc: dataIso(ym, parseInt(c.vencimento, 10) || 1), n: fs.length });
         });
+        // Fixos pagos no cartão: só para enxergar em "Contas fixas"; o valor já está na fatura e não soma de novo
+        const fixosCartao = [];
+        (d.faturas || []).forEach(f => {
+            if (!f.fixo || f.mes_fatura !== ym) return;
+            const c = (d.cartoes || []).find(x => x.id === f.cartao_id);
+            const v = r2(soma(f.divisao, filtro)); if (!c || !v) return;
+            fixosCartao.push({ id: f.id, nome: f.desc, valor: v, pago: pagoFat(c.id), cartao: c.nome });
+        });
         if (filtro === 'todos' || filtro === d.idPrincipal) {
             const por = {};
             (d.gastos || []).forEach(g => { if (g.mes_ref === ym) (g.divisao || []).forEach(x => { if (x.pessoa_id !== d.idPrincipal && x.valor > 0) por[x.pessoa_id] = (por[x.pessoa_id] || 0) + x.valor; }); });
@@ -72,7 +80,7 @@
 
         const conferidos = itens.filter(i => i.pago).length + devem.filter(i => i.pago).length;
         return { ym, nDias, diaHoje, entradas, pago, aPagar, disponivel, diasRestantes, porDia, acumulado, projecao: r2(pago + aPagar), diasSemana,
-            fixos, cartoes, pontuais, devem, conferidos, total: itens.length + devem.length };
+            fixos, fixosCartao, cartoes, pontuais, devem, conferidos, total: itens.length + devem.length };
     }
 
     // texto de situação da linha: "Pago", "Vence em 3 dias · 12/12", "Venceu há 2 dias · 05/12"
@@ -120,7 +128,7 @@
     if (typeof document === 'undefined') return;
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const moeda = (v) => global.formatarMoeda(v);
-    const ESTADO = { filtro: 'todos', ocultar: false };
+    const ESTADO = { filtro: null, filtrosAbertos: false, ocultar: false };   // filtro null = o meu resumo
     // Ícones em dois tons (como no desenho): o que vem antes do "§" é o preenchimento suave; depois dele, o traço.
     const IC = {
         home: '<path d="M4 11l8-7 8 7v8a1 1 0 01-1 1H5a1 1 0 01-1-1v-8z"/>§<path d="M4 11l8-7 8 7v8a1 1 0 01-1 1H5a1 1 0 01-1-1v-8z"/><path d="M10 20v-5h4v5"/>',
@@ -176,14 +184,30 @@
         return '<div class="row sec"><span class="mono">' + titulo + '</span><span class="mono">' + feitos + ' de ' + itens + '</span></div>';
     }
 
+    function idPrincipal() { const p = db_pessoas.find(x => x.tipo === 'principal'); return p ? p.id : 'p_principal'; }
+    function filtroAtual() { return ESTADO.filtro || idPrincipal(); }
+
+    function linhaFixoCartao(i) {
+        return '<div class="ri" title="Pago junto com a fatura do cartão (não soma de novo)"><input class="ck" type="checkbox" disabled' + (i.pago ? ' checked' : '') + ' aria-label="' + esc(i.nome) + ': pago junto com a fatura">' +
+            '<span class="it">' + svg(iconeFixo(i.nome)) + '</span><span class="ri-txt"><span class="ri-nome">' + esc(i.nome) + '</span><span class="ri-sit s-' + (i.pago ? 'ok' : 'mu') + '">Incluso na fatura ' + esc(i.cartao) + (i.pago ? ' · Pago' : '') + '</span></span>' +
+            '<span class="n2">' + moeda(i.valor) + '</span></div>';
+    }
+
     function resumoHtml(c, ym) {
         const hoje = hojeIso();
-        const pessoas = db_pessoas;
-        const chips = ['<button class="chip' + (ESTADO.filtro === 'todos' ? ' on' : '') + '" onclick="Dashboard.filtrar(\'todos\')">Todos</button>']
-            .concat(pessoas.map(p => '<button class="chip' + (ESTADO.filtro === p.id ? ' on' : '') + '" onclick="Dashboard.filtrar(\'' + esc(p.id) + '\')">' + esc(p.nome) + '</button>')).join('');
+        const meu = idPrincipal(), atual = filtroAtual();
+        const chip = (id, nome) => '<button class="chip' + (atual === id ? ' on' : '') + '" onclick="Dashboard.filtrar(\'' + esc(id) + '\')">' + esc(nome) + '</button>';
+        const outro = atual === meu ? '' : atual === 'todos' ? 'Todos' : (db_pessoas.find(p => p.id === atual) || {}).nome || '';
+        const botao = '<button class="chip' + (ESTADO.filtrosAbertos || outro ? ' on' : '') + '" aria-expanded="' + ESTADO.filtrosAbertos + '" onclick="Dashboard.alternarFiltros()">Filtros' + (outro ? ' · ' + esc(outro) : '') + '</button>';
+        const opcoes = ESTADO.filtrosAbertos ? '<div class="r-chips">' + chip(meu, 'Meu resumo') +
+            db_pessoas.filter(p => p.id !== meu).map(p => chip(p.id, p.nome)).join('') + chip('todos', 'Todos') + '</div>' : '';
         let l = '';
         const q = (a) => a.filter(i => i.pago).length;
-        if (c.fixos.length) { l += secao('Contas fixas', c.fixos.length, q(c.fixos)); l += c.fixos.map(i => linha(i, iconeFixo(i.nome), 0, "togglePagoGasto('" + i.id + "')")).join(''); }
+        const todosFixos = c.fixos.concat(c.fixosCartao);
+        if (todosFixos.length) {
+            l += secao('Contas fixas', todosFixos.length, q(todosFixos));
+            l += c.fixos.map(i => linha(i, iconeFixo(i.nome), 0, "togglePagoGasto('" + i.id + "')")).join('') + c.fixosCartao.map(linhaFixoCartao).join('');
+        }
         if (c.cartoes.length) { l += secao('Cartões', c.cartoes.length, q(c.cartoes)); l += c.cartoes.map(i => linha(i, IC.card, 0, "togglePagoFatura('" + i.id + "','" + ym + "')")).join(''); }
         if (c.pontuais.length) {
             l += secao('Outros do mês', c.pontuais.length, q(c.pontuais));
@@ -192,13 +216,13 @@
         if (c.devem.length) {
             l += secao('Dívidas de outros', c.devem.length, c.devem.filter(i => i.pago).length);
             l += c.devem.map(i => linha(Object.assign({}, i, { nome: i.nome + ' · deve este mês', devedor: true }), IC.pessoa, 0, "toggleRecebidoPessoa('" + i.id + "','" + ym + "')", { texto: i.pago ? 'Recebido' : 'A receber', nivel: i.pago ? 'ok' : 'mu' })).join('');
-            l += '<p class="mu nota">Já estão incluídas nos totais acima; aparecem aqui para você conferir o que cada pessoa deve.</p>';
+            l += '<p class="mu nota">' + (atual === 'todos' ? 'Já estão incluídas nos totais acima' : 'Não entram nos seus totais') + '; aparecem aqui para você conferir o que cada pessoa deve.</p>';
         }
         if (!l) l = '<p class="mu nota">Nada lançado neste mês.</p>';
         const pct = c.entradas > 0 ? Math.min(100, c.pago / c.entradas * 100) : 0;
         const fechado = (db_meses_fechados || []).some(x => x.mes === ym);
         return '<aside class="g resumo" aria-label="Resumo do mês">' +
-            '<div class="row"><span class="r-tit">Resumo do mês</span><span class="r-chips">' + chips + '</span></div>' +
+            '<div class="row"><span class="r-tit">Resumo do mês</span><span class="r-chips">' + botao + '</span></div>' + opcoes +
             '<div class="r-tres"><div><div class="mono">Entradas</div><div class="serif n r-num">' + moeda(c.entradas) + '</div></div>' +
             '<div><div class="mono">Já pago</div><div class="serif n r-num">' + moeda(c.pago) + '</div></div>' +
             '<div><div class="mono">A pagar</div><div class="serif n r-num warn">' + moeda(c.aPagar) + '</div></div></div>' +
@@ -273,7 +297,7 @@
 
     const Dashboard = {
         dados: dados,
-        calcular() { return global.DashboardPuro.calcular(dados(), mesAtual(), hojeIso(), ESTADO.filtro); },
+        calcular() { return global.DashboardPuro.calcular(dados(), mesAtual(), hojeIso(), filtroAtual()); },
         renderizar(area) {
             const ym = mesAtual(), c = this.calcular(), orcs = orcamentosDoMes(ym);
             const teto = orcs.reduce((s, o) => s + o.orcado, 0);
@@ -291,7 +315,9 @@
             const ym = mesAtual(), c = this.calcular();
             this.pilula(global.DashboardPuro.atencoes(c, orcamentosDoMes(ym), semCategoria(ym), hojeIso()).length);
         },
-        filtrar(id) { ESTADO.filtro = id; global.renderizarDashboard(); },
+        filtrar(id) { ESTADO.filtro = id; ESTADO.filtrosAbertos = false; global.renderizarDashboard(); },
+        alternarFiltros() { ESTADO.filtrosAbertos = !ESTADO.filtrosAbertos; global.renderizarDashboard(); },
+        meuFiltro() { ESTADO.filtro = null; ESTADO.filtrosAbertos = false; },
         marcarPontuais(valor) {
             const ym = mesAtual();
             db_gastos_pontuais.forEach(g => { if (g.mes_ref === ym && !g.origem_regra) g.pago = valor; });
