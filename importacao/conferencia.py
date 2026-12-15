@@ -2,10 +2,11 @@
 
 Não grava nem altera lançamentos. Só guarda o resultado da última conferência de cada cartão e mês.
 """
+import json
 from datetime import datetime
 from difflib import SequenceMatcher
 
-from .sugestoes import TOLERANCIA_VALOR, _dias_entre, _pontuar, normalizar
+from .sugestoes import TOLERANCIA_VALOR, _dias_entre, _pontuar, nome_sugerido, normalizar
 
 
 def criar_tabela(con):
@@ -53,7 +54,7 @@ def comparar(linhas, lancados):
                 "parcela_atual": l.get("parcela_atual") or 1, "total_parcelas": l.get("total_parcelas") or 1}
 
     def do_gofre(f):
-        return {"data": f["data_compra"], "descricao": f["desc"], "valor": round(float(f["valor_parcela"]), 2),
+        return {"id": f.get("id"), "data": f["data_compra"], "descricao": f["desc"], "valor": round(float(f["valor_parcela"]), 2),
                 "parcela_atual": f["parcela_atual"], "total_parcelas": f["total_parcelas"]}
 
     iguais, diferentes, faltando = [], [], []
@@ -71,12 +72,35 @@ def comparar(linhas, lancados):
             "confere": not (diferentes or faltando or sobrando) and abs(total_pdf - total_gofre) <= TOLERANCIA_VALOR}
 
 
+def sugerir_lancamento(item, todos, principal):
+    """Nome, categoria e divisão de uma compra parecida já lançada (no estorno, a compra original)."""
+    alvo = normalizar(item["descricao"])
+    notas = [(SequenceMatcher(None, normalizar(f["desc"]), alvo).ratio()
+              + (0.5 if abs(abs(float(f["valor_parcela"])) - abs(item["valor"])) <= TOLERANCIA_VALOR else 0), f)
+             for f in todos]
+    nota, f = max(notas, key=lambda n: n[0], default=(0, None))
+    pct = [{"pessoa_id": principal, "pct": 100.0}] if principal else []
+    if nota < 0.6:
+        return {"nome": nome_sugerido(item["descricao"]), "cat_id": None, "subcat_id": None, "divisao_pct": pct, "base": None}
+    base = float(f["valor_parcela"])
+    try:
+        div = json.loads(f.get("divisao") or "[]")
+        pct = [{"pessoa_id": d["pessoa_id"], "pct": d["valor"] / base * 100} for d in div] or pct
+    except (ValueError, KeyError, ZeroDivisionError):
+        pass
+    return {"nome": f["desc"], "cat_id": f.get("cat_id"), "subcat_id": f.get("subcat_id"), "divisao_pct": pct, "base": f["desc"]}
+
+
 def conferir_fatura(con, fatura, cartao_id, mes, secoes):
     criar_tabela(con)
     linhas = [l for i, s in enumerate(fatura["secoes"]) if i in secoes for l in s["linhas"] if l["tipo"] != "pagamento"]
     lancados = [dict(r) for r in con.execute(
         "SELECT * FROM faturas WHERE cartao_id = ? AND mes_fatura = ?", (cartao_id, mes))]
     r = comparar(linhas, lancados)
+    todos = [dict(x) for x in con.execute("SELECT * FROM faturas")]
+    p = con.execute("SELECT id FROM pessoas WHERE tipo = 'principal'").fetchone()
+    for item in r["faltando"]:
+        item["sugestao"] = sugerir_lancamento(item, todos, p[0] if p else None)
     r["leitura_ok"] = bool((fatura.get("conferencia") or {}).get("ok", True))
     r["confere"] = r["confere"] and r["leitura_ok"]
     con.execute("INSERT OR REPLACE INTO conferencias VALUES (?,?,?,?,?,?)",

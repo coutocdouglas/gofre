@@ -377,3 +377,8 @@ def test_rota_faturas(appmod, con):
     r = _http(appmod, ClienteFalso([])).get("/api/pluggy/faturas").get_json()
     assert "pago_em" not in r["faturas"][0]
     assert r["autorizacoes"][0]["rotulo"] == "Banco Ficticio"
+
+
+def test_compra_internacional_usa_o_valor_em_reais():
+    t = dict(tx("usd", 20.0, "2026-03-05", "LOJA DE FORA"), currencyCode="USD", amountInAccountCurrency=110.0)
+    assert fila.converter(t, CONTA)["valor"] == 110.0

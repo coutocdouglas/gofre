@@ -135,7 +135,9 @@ def converter(t, conta_id):
     data_lanc = _dia(t.get("date"))
     compra = _dia(meta.get("purchaseDate")) or (data_lanc if atual == 1 else "")
     desc = (t.get("description") or t.get("descriptionRaw") or "Compra").strip()
-    valor = round(abs(float(t.get("amount") or 0)), 2)
+    # compra internacional: 'amount' vem na moeda estrangeira; o valor em reais é o da moeda da conta
+    em_reais = t.get("amountInAccountCurrency")
+    valor = round(abs(float(em_reais if em_reais is not None else t.get("amount") or 0)), 2)
     if total > 1:
         bruto = "|".join([conta_id, compra or "?", normalizar(desc), str(total), "%.2f" % valor])
         chave = "pc_" + hashlib.sha1(bruto.encode()).hexdigest()[:20]
@@ -185,9 +187,9 @@ def guardar(con, linhas, conta_id, desde, agora):
         if antigo:
             ids = sorted(set(json.loads(antigo[0] or "[]")) | set(l["pluggy_ids"]))
             con.execute("UPDATE bancos_fila SET pluggy_ids = ?, pendente = ?, descricao = ?, categoria_banco = ?, "
-                        "parcela_atual = MIN(parcela_atual, ?), data_parcela = CASE WHEN ? < parcela_atual THEN ? ELSE data_parcela END "
+                        "valor = ?, parcela_atual = MIN(parcela_atual, ?), data_parcela = CASE WHEN ? < parcela_atual THEN ? ELSE data_parcela END "
                         "WHERE id = ?",
-                        (json.dumps(ids), l["pendente"], l["descricao"], l["categoria_banco"],
+                        (json.dumps(ids), l["pendente"], l["descricao"], l["categoria_banco"], l["valor"],
                          l["parcela_atual"], l["parcela_atual"], l["data_parcela"], l["id"]))
         else:
             con.execute("INSERT INTO bancos_fila (id, pluggy_ids, conta_id, data, descricao, valor, parcela_atual, "

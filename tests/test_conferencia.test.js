@@ -25,3 +25,13 @@ test('avisa as compras à vista que ficariam de fora', () => {
     const fs = [lanc('2026-12', '2026-10-01'), lanc('2026-12', '2026-11-10'), lanc('2026-12', '2026-01-01', { total_parcelas: 10 })];
     assert.strictEqual(P.foraDoPeriodo(fs, 'c', '2026-12', '2026-11-03', '2026-12-03').length, 1);
 });
+
+test('corrige valor, lança o estorno e exclui o que sobra', () => {
+    const base = [{ id: 'a', cartao_id: 'c', mes_fatura: '2026-12', valor_parcela: 2, divisao: [] }, { id: 'b', cartao_id: 'c', mes_fatura: '2026-12', valor_parcela: 80 }];
+    const res = { diferentes: [{ pdf: { valor: 11 }, gofre: { id: 'a' } }], sobrando: [{ id: 'b' }],
+        faltando: [{ data: '2026-11-02', valor: -54, parcela_atual: 1, total_parcelas: 1, sugestao: { nome: 'Loja', divisao_pct: [] } }] };
+    const out = P.corrigir(base, res, [{ tipo: 'ajustar', i: 0 }, { tipo: 'lancar', i: 0 }, { tipo: 'excluir', i: 0 }],
+        { cartaoId: 'c', mes: '2026-12', agora: 1 }, () => []);
+    assert.deepStrictEqual(out.map(f => f.valor_parcela), [11, -54]);
+    assert.strictEqual(base[0].valor_parcela, 2);
+});

@@ -41,7 +41,29 @@
         return faturas.filter(f => f.cartao_id === cartaoId && f.mes_fatura === mes && f.data_compra && f.total_parcelas <= 1 &&
             ((ini && f.data_compra < ini) || (fim && f.data_compra > fim)));
     }
-    global.ConferenciaPuras = { situacao: situacao, sugerirPeriodo: sugerirPeriodo, foraDoPeriodo: foraDoPeriodo };
+    // Aplica as correções numa cópia da lista. dividir(valor, divisaoAntiga, valorAntigo) reparte entre as pessoas.
+    function corrigir(faturas, res, acoes, ctx, dividir) {
+        let lista = faturas.map(f => Object.assign({}, f));
+        acoes.forEach((a, n) => {
+            if (a.tipo === 'ajustar') {
+                const p = res.diferentes[a.i], f = lista.find(x => x.id === p.gofre.id);
+                if (!f) return;
+                f.divisao = dividir(p.pdf.valor, f.divisao, f.valor_parcela);
+                f.valor_parcela = p.pdf.valor;
+            } else if (a.tipo === 'lancar') {
+                const l = res.faltando[a.i], s = l.sugestao, ref = lista.find(x => x.cartao_id === ctx.cartaoId && x.mes_fatura === ctx.mes && (x.data_inicio || x.fechamento_dia)) || {};
+                const id = 'conf_' + ctx.agora + '_' + n;
+                lista.push({ id: id, id_compra_pai: id, cartao_id: ctx.cartaoId, desc: s.nome, data_compra: l.data, mes_fatura: ctx.mes,
+                    valor_parcela: l.valor, parcela_atual: l.parcela_atual, total_parcelas: l.total_parcelas, cat_id: s.cat_id, subcat_id: s.subcat_id,
+                    divisao: dividir(l.valor, s.divisao_pct.map(d => ({ pessoa_id: d.pessoa_id, valor: d.pct })), 100),
+                    data_inicio: ref.data_inicio || '', fechamento_dia: ref.fechamento_dia || '' });
+            } else if (a.tipo === 'excluir') {
+                lista = lista.filter(x => x.id !== res.sobrando[a.i].id);
+            }
+        });
+        return lista;
+    }
+    global.ConferenciaPuras = { corrigir: corrigir, situacao: situacao, sugerirPeriodo: sugerirPeriodo, foraDoPeriodo: foraDoPeriodo };
     if (typeof document === 'undefined') return;
 
     let E = null, raiz = null, lista = null, buscando = false;
@@ -74,6 +96,11 @@
                 if (a.dataset.acao === 'fechar') fechar(); else if (a.dataset.acao === 'ler') ler();
                 else if (a.dataset.acao === 'outra') { E.res = null; E.periodo = null; E.aplicado = false; desenhar(); }
                 else if (a.dataset.acao === 'periodo') aplicarPeriodo();
+                else if (a.dataset.acao === 'tudo') resolver(E.res.diferentes.map((_, i) => ({ tipo: 'ajustar', i })).concat(E.res.faltando.map((_, i) => ({ tipo: 'lancar', i }))));
+                else if (a.dataset.acao === 'resolver') {
+                    const i = Number(a.dataset.i), tipo = a.dataset.tipo;
+                    if (tipo !== 'excluir' || global.confirm('Excluir “' + E.res.sobrando[i].descricao + '” desta fatura?')) resolver([{ tipo, i }]);
+                }
             });
             raiz.addEventListener('change', ev => {
                 if (E && ev.target.dataset.periodo) { E.periodo[ev.target.dataset.periodo] = ev.target.value; E.aplicado = false; desenhar(); }
@@ -92,9 +119,22 @@
         E.soPeriodo = true; E.mes = mes; sugestao(fechPdf);
         desenhar();
     }
-    function item(titulo, p) {
+    async function resolver(acoes) {
+        const P = global.ImportacaoPuras;
+        const dividir = (valor, div, antigo) => P.dividirValor(valor, P.pctsDe(div, antigo));
+        const eu = E;
+        db_faturas = corrigir(db_faturas, E.res, acoes, { cartaoId: E.cartao.id, mes: E.mes, agora: Date.now() }, dividir);
+        E.res = null; E.carregando = true; desenhar();
+        await sincronizarFaturas();
+        if (E !== eu) return;
+        await comparar();
+        E.carregando = false;
+        desenhar();
+    }
+    function botao(acao, i, texto) { return '<button class="imp-btn imp-btn-peq" data-acao="resolver" data-tipo="' + acao + '" data-i="' + i + '">' + texto + '</button>'; }
+    function item(titulo, p, dica, acao) {
         return '<div class="imp-regra-item"><div><b>' + esc(titulo) + '</b><div class="imp-mudo imp-peq">' + dia(p.data) +
-            (p.total_parcelas > 1 ? ' · parcela ' + p.parcela_atual + '/' + p.total_parcelas : '') + '</div></div><b>' + moeda(p.valor) + '</b></div>';
+            (p.total_parcelas > 1 ? ' · parcela ' + p.parcela_atual + '/' + p.total_parcelas : '') + '</div>' + (dica ? '<div class="imp-peq">' + esc(dica) + '</div>' : '') + '</div><b>' + moeda(p.valor) + '</b>' + (acao || '') + '</div>';
     }
     function grupo(titulo, itens) { return itens.length ? '<h3>' + titulo + ' (' + itens.length + ')</h3>' + itens.join('') : ''; }
     function sugestao(fechPdf) { E.periodo = sugerirPeriodo(db_faturas, E.cartao, E.mes, fechPdf); }
@@ -126,9 +166,16 @@
             '<div><span class="imp-mudo">Resultado</span><b class="' + (r.confere ? 'imp-ok' : 'imp-alerta') + '">' +
             (r.confere ? 'Os valores batem' : 'Há diferenças') + '</b></div></div>' +
             (r.leitura_ok ? '' : '<div class="imp-alerta-caixa">A soma das linhas lidas não bate com o total impresso no PDF. Confira o PDF à mão.</div>') +
-            grupo('Valor diferente', r.diferentes.map(p => item(p.pdf.descricao + ' · no Gofre ' + moeda(p.gofre.valor) + ' (' + p.gofre.descricao + ')', p.pdf))) +
-            grupo('Está no PDF e falta lançar', r.faltando.map(p => item(p.descricao, p))) +
-            grupo('Está no Gofre e não está no PDF', r.sobrando.map(p => item(p.descricao, p))) +
+            (r.diferentes.length + r.faltando.length > 1 ? '<button class="imp-btn imp-primario" data-acao="tudo">Corrigir valores e lançar o que falta (' +
+                (r.diferentes.length + r.faltando.length) + ')</button>' : '') +
+            grupo('Valor diferente', r.diferentes.map((p, i) => item(p.pdf.descricao + ' · no Gofre ' + moeda(p.gofre.valor) + ' (' + p.gofre.descricao + ')', p.pdf,
+                'Sugestão: usar o valor do PDF. A divisão entre as pessoas é mantida na mesma proporção.', botao('ajustar', i, 'Usar ' + moeda(p.pdf.valor))))) +
+            grupo('Está no PDF e falta lançar', r.faltando.map((p, i) => item(p.descricao, p,
+                (p.valor < 0 ? 'Sugestão: lançar o estorno' : 'Sugestão: lançar') + (p.sugestao.base ? ', com a mesma categoria e divisão de “' + p.sugestao.base + '”.' : ', sem categoria.'),
+                botao('lancar', i, 'Lançar')))) +
+            grupo('Está no Gofre e não está no PDF', r.sobrando.map((p, i) => item(p.descricao, p,
+                'O banco não cobrou nesta fatura. Se a compra já acabou, foi antecipada ou lançada em dobro, exclua.', botao('excluir', i, 'Excluir')))) +
+            (r.confere ? '' : '<p class="imp-mudo imp-peq">Ctrl+Z desfaz qualquer correção.</p>') +
             (r.iguais.length ? '<details><summary>Conferem (' + r.iguais.length + ')</summary>' +
                 r.iguais.map(p => item(p.pdf.descricao + ' = ' + p.gofre.descricao, p.pdf)).join('') + '</details>' : '') +
             blocoPeriodo() +
@@ -150,6 +197,15 @@
             '<div class="imp-botoes-topo"><button class="imp-x" data-acao="fechar" title="Fechar"><svg class="ic"><use href="#i-x"/></svg></button></div></div>' +
             '<div class="imp-corpo">' + (E.soPeriodo ? blocoPeriodo() + '<div class="imp-rodape"><button class="imp-btn" data-acao="fechar">Fechar</button></div>'
                 : E.res ? resultado() : formulario()) + '</div></div>';
+    }
+    async function comparar() {
+        const eu = E;
+        try {
+            const c = await (await fetch('/api/importacao/conferir', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fatura: E.fatura, cartao_id: E.cartao.id, mes_fatura: E.mes, secoes: E.secoes }) })).json();
+            if (E !== eu) return;
+            if (c.ok) { E.res = c; if (!E.periodo) sugestao(E.fatura.fechamento); carregar(); } else E.erro = c.mensagem;
+        } catch (e) { E.erro = 'Não consegui falar com o programa. Tente de novo.'; }
     }
     async function ler() {
         if (!E.arquivo) { E.erro = 'Escolha um arquivo primeiro.'; return desenhar(); }
@@ -173,11 +229,9 @@
                 });
                 if (!secoes.length) { E.erro = 'Este PDF parece ser de outro cartão.'; }
                 else {
-                    E.mes = r.fatura.mes_fatura;
-                    const c = await (await fetch('/api/importacao/conferir', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ fatura: r.fatura, cartao_id: E.cartao.id, mes_fatura: E.mes, secoes }) })).json();
+                    E.mes = r.fatura.mes_fatura; E.fatura = r.fatura; E.secoes = secoes;
+                    await comparar();
                     if (E !== eu) return;
-                    if (c.ok) { E.res = c; sugestao(r.fatura.fechamento); carregar(); } else E.erro = c.mensagem;
                 }
             }
         } catch (e) { E.erro = 'Não consegui falar com o programa. Tente de novo.'; }
