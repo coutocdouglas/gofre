@@ -1,6 +1,6 @@
 # Gofre: plano de atualização
 
-Versão atual no `app.py`: 2.9.0. Marque `[x]` ao concluir cada item.
+Versão atual no `app.py`: 2.9.1. Marque `[x]` ao concluir cada item.
 
 ## Objetivo
 Manter o programa instalável, de uso pessoal, com login e dados sincronizados entre computadores, 100% gratuito.
@@ -102,8 +102,8 @@ Complexidade alta (Claude Opus 5.5). Começa só depois de aprovado o resultado 
 - [x] Fatura paga ou não paga só manual
 - [x] Conferir a fatura fechada pelo PDF
 - [x] Sugerir abertura e fechamento da fatura ao conferir ou importar PDF (com confirmação)
-- [x] Sugestão e botão de correção para cada diferença da conferência (aguarda a 2.9.1)
-- [x] Compra internacional do banco entra em reais, não em moeda estrangeira (aguarda a 2.9.1)
+- [x] Sugestão e botão de correção para cada diferença da conferência (2.9.1)
+- [x] Compra internacional do banco entra em reais, não em moeda estrangeira (2.9.1)
 - [ ] Douglas: testar com uma fatura real do Inter e uma da XP
 
 ### 3C: janelas do Windows (pendências e resumo do mês)
