@@ -744,6 +744,7 @@
         else if (acao === 'vincular' && l) abrirGaveta(l);
         else if (acao === 'desvincular' && l) {
             l.vinculo = null; l.compra_pai = null;
+            if (l.absorvida) resolverNaFila(l, null);             // volta para "para lançar"
             if (l.absorvida) { l.absorvida = false; l.incluir = true; l.motivo = 'nova'; l.existente = null; }   // desfez a absorção: volta a ser lançamento novo
             mudou(l);
         }
@@ -804,7 +805,16 @@
         if (!l || !ex) return;
         const r = aplicarVinculo(l, ex, E.mes, db_faturas);
         mudou(l);
+        // compra do banco que já está no Gofre: fica resolvida na hora, mesmo sem clicar em "Lançar"
+        if (r.jaLancada) resolverNaFila(l, ex.id_compra_pai || null);
         aviso(r.jaLancada ? 'Essa parcela já existe no sistema: fica só o lançamento antigo e esta linha não será importada.' : 'Vinculada! Dados copiados do lançamento anterior.', 'ok');
+    }
+
+    async function resolverNaFila(l, compraId) {
+        if (!E || E.origem !== 'banco' || !l.fila_id) return;
+        await api('/api/pluggy/fila/ligar', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pares: [{ fila_id: l.fila_id, compra_id: compraId }] }) });
+        if (global.Bancos && global.Bancos.recarregar) global.Bancos.recarregar();
     }
 
     async function painelRegras(soAtualizar) {

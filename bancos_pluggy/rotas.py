@@ -151,8 +151,8 @@ def criar_blueprint(pasta_config, conectar=None, fabrica_cliente=Cliente):
         corpo = request.get_json(silent=True) or {}
         with conectar() as con:
             for par in corpo.get("pares") or []:
-                if par.get("fila_id") and par.get("compra_id"):
-                    fila.ligar_compra(con, str(par["fila_id"]), str(par["compra_id"]))
+                if par.get("fila_id"):            # compra_id vazio desfaz a ligação
+                    fila.ligar_compra(con, str(par["fila_id"]), str(par.get("compra_id") or "") or None)
             con.commit()
             return jsonify({"ok": True, **_estado_fila(con)})
 

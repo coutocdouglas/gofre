@@ -382,3 +382,14 @@ def test_rota_faturas(appmod, con):
 def test_compra_internacional_usa_o_valor_em_reais():
     t = dict(tx("usd", 20.0, "2026-03-05", "LOJA DE FORA"), currencyCode="USD", amountInAccountCurrency=110.0)
     assert fila.converter(t, CONTA)["valor"] == 110.0
+
+
+def test_vincular_resolve_a_parcela_e_desvincular_devolve(appmod, con):
+    lancar(con, "v1", 77.5, "2025-11-01", parcela=5, total=10)        # data e valor não casam sozinhos
+    sinc(con, [tx("p5", 80, "2026-03-05", "LOJA PARCELADA", parcela=5, total=10, compra="2026-03-05")])
+    item = fila.listar(con, HOJE)[0]
+    assert item["situacao"] == "nova"
+    http = _http(appmod, ClienteFalso([]))
+    for compra, esperado in (("cp_v1", "importada"), (None, "nova")):
+        http.post("/api/pluggy/fila/ligar", json={"pares": [{"fila_id": item["id"], "compra_id": compra}]})
+        assert fila.listar(con, HOJE)[0]["situacao"] == esperado
